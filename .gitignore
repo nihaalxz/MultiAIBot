@@ -1,0 +1,25 @@
+# Dependencies
+node_modules/
+
+# Build & Framework Outputs
+frontend/.svelte-kit/
+frontend/build/
+widget/dist/
+backend/**/bin/
+backend/**/obj/
+
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+!deploy/.env.example
+
+# IDE & OS
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+*.log
+.DS_Store
+Thumbs.db

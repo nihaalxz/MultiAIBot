@@ -1,0 +1,67 @@
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: aichatbotsaas
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ChangeMePostgres123!}
+    volumes:
+      - pgvector_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d aichatbotsaas"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Optional bundled Ollama (only started with `--profile bundled-ollama`).
+  # On Coolify where an Ollama container already runs, leave this off and set OLLAMA_BASE_URL.
+  ollama:
+    image: ollama/ollama:latest
+    profiles: ["bundled-ollama"]
+    restart: unless-stopped
+    cpus: "2.5"
+    mem_limit: 5g
+    environment:
+      OLLAMA_NUM_PARALLEL: "1"
+      OLLAMA_MAX_LOADED_MODELS: "2"
+      OLLAMA_KEEP_ALIVE: "5m"
+    volumes:
+      - ollama_models:/root/.ollama
+
+  api:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.api
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      ConnectionStrings__DefaultConnection: Host=postgres;Port=5432;Database=aichatbotsaas;Username=postgres;Password=${POSTGRES_PASSWORD:-ChangeMePostgres123!}
+      Jwt__Secret: ${JWT_SECRET:-replace-with-random-secret-key-at-least-32-characters-long!}
+      Ai__Ollama__BaseUrl: ${OLLAMA_BASE_URL:-http://ollama:11434}
+      Ai__Ollama__ChatModel: ${OLLAMA_CHAT_MODEL:-gemma3:4b}
+      Ai__Ollama__EmbeddingModel: ${OLLAMA_EMBED_MODEL:-nomic-embed-text}
+      Ai__OpenAiCompatible__BaseUrl: ${OPENAI_COMPAT_BASE_URL:-https://api.openai.com/v1}
+      Ai__OpenAiCompatible__ApiKey: ${OPENAI_COMPAT_API_KEY:-}
+      Seed__AdminEmail: ${SEED_ADMIN_EMAIL:-admin@texastravels.cloud}
+      Seed__AdminPassword: ${SEED_ADMIN_PASSWORD:-Admin@123456}
+    expose:
+      - "8080"
+
+  frontend:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.frontend
+      args:
+        VITE_API_URL: ${PUBLIC_API_URL:-http://localhost:5150}
+    restart: unless-stopped
+    depends_on:
+      - api
+    expose:
+      - "80"
+
+volumes:
+  pgvector_data:
+  ollama_models:

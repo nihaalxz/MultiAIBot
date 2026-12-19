@@ -1,0 +1,14 @@
+.git
+.gitignore
+**/node_modules
+**/bin
+**/obj
+frontend/.svelte-kit
+frontend/build
+widget/dist
+.env
+deploy/.env
+*.log
+.vs
+.vscode
+.idea
