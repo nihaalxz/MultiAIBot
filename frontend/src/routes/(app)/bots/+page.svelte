@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { page } from '$app/stores';
 	import { API_BASE, apiFetch, currentUser, type BotConfig } from '$lib/api';
 	import { Badge } from '$lib/components/ui/badge';
 	import { Button } from '$lib/components/ui/button';
@@ -37,6 +38,16 @@
 		AlertCircle
 	} from 'lucide-svelte';
 
+	interface TenantOption {
+		id: string;
+		name: string;
+		planTier: string;
+		maxBots: number;
+	}
+
+	const isSuperAdmin = $derived($currentUser?.role === 'SuperAdmin');
+	let tenants = $state<TenantOption[]>([]);
+	let selectedTenantId = $state('');
 	let bots = $state<BotConfig[]>([]);
 	let selectedId = $state('');
 	let form = $state<BotConfig | null>(null);
@@ -54,7 +65,8 @@
 	let newCompany = $state('');
 	let newWebsite = $state('');
 
-	const maxBots = $derived($currentUser?.maxBots ?? 3);
+	const selectedTenant = $derived(tenants.find((t) => t.id === selectedTenantId) || null);
+	const maxBots = $derived(selectedTenant?.maxBots ?? $currentUser?.maxBots ?? 3);
 	const botLimitReached = $derived(bots.length >= maxBots);
 
 	// Live Sandbox Tester
@@ -63,11 +75,31 @@
 	let sandboxBusy = $state(false);
 	let sandboxSession = $state(`sb_${Date.now()}`);
 
+	async function initPage() {
+		if (isSuperAdmin) {
+			tenants = await apiFetch<TenantOption[]>('/api/admin/tenants').catch(() => []);
+			const requested = $page.url.searchParams.get('tenantId');
+			if (requested && tenants.some((t) => t.id === requested)) {
+				selectedTenantId = requested;
+			} else if (!selectedTenantId && tenants.length > 0) {
+				const own = tenants.find((t) => t.id === $currentUser?.tenantId);
+				selectedTenantId = own ? own.id : tenants[0].id;
+			}
+		}
+		await loadBots();
+	}
+
 	async function loadBots() {
-		bots = await apiFetch<BotConfig[]>('/api/bots');
+		const query = isSuperAdmin && selectedTenantId ? `?tenantId=${encodeURIComponent(selectedTenantId)}` : '';
+		bots = await apiFetch<BotConfig[]>(`/api/bots${query}`);
 		if (bots.length > 0) {
 			const target = bots.find((b) => b.id === selectedId) || bots[0];
 			selectBot(target);
+		} else {
+			selectedId = '';
+			form = null;
+			startersText = '';
+			sandboxMsgs = [];
 		}
 	}
 
@@ -139,7 +171,8 @@
 				body: JSON.stringify({
 					name: newName,
 					companyName: newCompany,
-					websiteUrl: newWebsite || null
+					websiteUrl: newWebsite || null,
+					tenantId: isSuperAdmin && selectedTenantId ? selectedTenantId : null
 				})
 			});
 			showCreate = false;
@@ -237,12 +270,12 @@
 		setTimeout(() => (copied = false), 2000);
 	}
 
-	onMount(loadBots);
+	onMount(initPage);
 </script>
 
 <div class="max-w-7xl mx-auto space-y-6">
 	<!-- Header -->
-	<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+	<div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
 		<div class="space-y-1">
 			<h1 class="text-2xl font-semibold tracking-tight text-foreground">Bots &amp; Live Sandbox</h1>
 			<p class="text-[13px] text-muted-foreground">
@@ -254,17 +287,38 @@
 			<Badge variant={botLimitReached ? 'warning' : 'outline'} class="tabular-nums h-9 px-3 rounded-xl text-xs">
 				{bots.length} / {maxBots} bots
 			</Badge>
+			{#if isSuperAdmin && tenants.length > 0}
+				<div class="w-48">
+					<Select
+						bind:value={selectedTenantId}
+						onchange={() => {
+							selectedId = '';
+							loadBots();
+						}}
+						aria-label="Select client workspace"
+					>
+						{#each tenants as t}
+							<option value={t.id}>{t.name} ({t.planTier})</option>
+						{/each}
+					</Select>
+				</div>
+			{/if}
 			<div class="w-56 sm:w-64">
 				<Select
 					bind:value={selectedId}
+					disabled={bots.length === 0}
 					onchange={() => {
 						const found = bots.find((b) => b.id === selectedId);
 						if (found) selectBot(found);
 					}}
 				>
-					{#each bots as b}
-						<option value={b.id}>{b.name} ({b.companyName})</option>
-					{/each}
+					{#if bots.length === 0}
+						<option value="">No bots in workspace</option>
+					{:else}
+						{#each bots as b}
+							<option value={b.id}>{b.name} ({b.companyName})</option>
+						{/each}
+					{/if}
 				</Select>
 			</div>
 			<Button

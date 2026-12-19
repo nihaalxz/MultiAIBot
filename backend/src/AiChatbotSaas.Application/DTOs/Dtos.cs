@@ -81,7 +81,7 @@ public sealed record UpdateBotConfigRequest(
     bool EnableLeadCapture,
     bool IsActive);
 
-public sealed record CreateBotRequest(string Name, string CompanyName, string? WebsiteUrl);
+public sealed record CreateBotRequest(string Name, string CompanyName, string? WebsiteUrl, Guid? TenantId = null);
 
 public sealed record KnowledgeSourceDto(
     Guid Id,

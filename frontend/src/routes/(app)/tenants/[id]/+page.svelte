@@ -333,6 +333,15 @@
 						<span>Configure AI</span>
 					</Button>
 					<Button
+						href="/bots?tenantId={detail.id}"
+						variant="outline"
+						size="sm"
+						class="h-8 text-xs"
+					>
+						<Bot class="size-3.5 text-emerald" />
+						<span>Bots &amp; Embed</span>
+					</Button>
+					<Button
 						href="/knowledge?tenantId={detail.id}"
 						variant="outline"
 						size="sm"
@@ -817,9 +826,21 @@
 											bind:value={aiApiKey}
 											disabled={clearApiKey}
 											placeholder={aiForm.hasProviderApiKey
-												? 'Key configured (enter new key to replace)'
+												? '•••••••••••••••• (saved — enter new key to replace)'
 												: 'Paste Provider API Key'}
 										/>
+										{#if aiForm.hasProviderApiKey}
+											{#if clearApiKey}
+												<p class="text-[11px] text-amber-600 dark:text-amber-400">
+													Existing API key will be cleared when you save.
+												</p>
+											{:else}
+												<p class="inline-flex items-center gap-1.5 text-[11px] text-emerald font-medium">
+													<CheckCircle2 class="size-3.5 shrink-0" />
+													<span>API key is saved on server (hidden for security — leave blank to keep).</span>
+												</p>
+											{/if}
+										{/if}
 									</div>
 								</div>
 

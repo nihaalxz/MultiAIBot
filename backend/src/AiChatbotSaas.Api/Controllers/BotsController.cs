@@ -34,25 +34,26 @@ public sealed class BotsController : ControllerBase
     }
 
     [HttpGet]
-    public async Task<ActionResult<List<BotConfigDto>>> List(CancellationToken ct)
+    public async Task<ActionResult<List<BotConfigDto>>> List([FromQuery] Guid? tenantId, CancellationToken ct)
     {
-        var tenantId = User.GetTenantId();
+        var isSuperAdmin = User.IsSuperAdmin();
+        var targetTenantId = isSuperAdmin && tenantId.HasValue ? tenantId.Value : User.GetTenantId();
         var bots = await _db.BotConfigs
             .AsNoTracking()
-            .Where(b => b.TenantId == tenantId)
+            .Where(b => b.TenantId == targetTenantId)
             .OrderByDescending(b => b.CreatedAtUtc)
             .ToListAsync(ct);
 
-        var isSuperAdmin = User.IsSuperAdmin();
         return Ok(bots.Select(b => MapToDto(b, isSuperAdmin)).ToList());
     }
 
     [HttpGet("{id:guid}")]
     public async Task<ActionResult<BotConfigDto>> Get(Guid id, CancellationToken ct)
     {
+        var isSuperAdmin = User.IsSuperAdmin();
         var tenantId = User.GetTenantId();
-        var bot = await _db.BotConfigs.AsNoTracking().FirstOrDefaultAsync(b => b.Id == id && b.TenantId == tenantId, ct);
-        return bot == null ? NotFound() : Ok(MapToDto(bot, User.IsSuperAdmin()));
+        var bot = await _db.BotConfigs.AsNoTracking().FirstOrDefaultAsync(b => b.Id == id && (isSuperAdmin || b.TenantId == tenantId), ct);
+        return bot == null ? NotFound() : Ok(MapToDto(bot, isSuperAdmin));
     }
 
     [HttpPost]
@@ -61,7 +62,8 @@ public sealed class BotsController : ControllerBase
         if (string.IsNullOrWhiteSpace(req.Name) || string.IsNullOrWhiteSpace(req.CompanyName))
             return BadRequest(new { message = "Bot name and company name are required." });
 
-        var tenantId = User.GetTenantId();
+        var isSuperAdmin = User.IsSuperAdmin();
+        var tenantId = isSuperAdmin && req.TenantId.HasValue ? req.TenantId.Value : User.GetTenantId();
         var tenant = await _db.Tenants.AsNoTracking().FirstOrDefaultAsync(t => t.Id == tenantId, ct);
         if (tenant == null)
             return NotFound(new { message = "Workspace not found." });
@@ -105,8 +107,9 @@ public sealed class BotsController : ControllerBase
     [HttpPut("{id:guid}")]
     public async Task<ActionResult<BotConfigDto>> Update(Guid id, [FromBody] UpdateBotConfigRequest req, CancellationToken ct)
     {
+        var isSuperAdmin = User.IsSuperAdmin();
         var tenantId = User.GetTenantId();
-        var bot = await _db.BotConfigs.FirstOrDefaultAsync(b => b.Id == id && b.TenantId == tenantId, ct);
+        var bot = await _db.BotConfigs.FirstOrDefaultAsync(b => b.Id == id && (isSuperAdmin || b.TenantId == tenantId), ct);
         if (bot == null)
             return NotFound();
 
@@ -123,7 +126,6 @@ public sealed class BotsController : ControllerBase
         bot.AllowedOrigins = string.IsNullOrWhiteSpace(req.AllowedOrigins) ? "localhost" : req.AllowedOrigins.Trim();
         bot.StarterQuestionsJson = JsonSerializer.Serialize(req.StarterQuestions?.Where(s => !string.IsNullOrWhiteSpace(s)).Take(5).ToList() ?? new List<string>());
 
-        var isSuperAdmin = User.IsSuperAdmin();
         if (isSuperAdmin)
         {
             bot.ChatProvider = Enum.TryParse<ChatModelProvider>(req.ChatProvider, true, out var parsedProv)
@@ -163,10 +165,11 @@ public sealed class BotsController : ControllerBase
     [HttpPost("sandbox-chat")]
     public async Task SandboxChat([FromBody] SandboxChatRequest req, CancellationToken ct)
     {
+        var isSuperAdmin = User.IsSuperAdmin();
         var tenantId = User.GetTenantId();
         var bot = await _db.BotConfigs
             .Include(b => b.Tenant)
-            .FirstOrDefaultAsync(b => b.Id == req.BotConfigId && b.TenantId == tenantId, ct);
+            .FirstOrDefaultAsync(b => b.Id == req.BotConfigId && (isSuperAdmin || b.TenantId == tenantId), ct);
 
         if (bot == null)
         {
