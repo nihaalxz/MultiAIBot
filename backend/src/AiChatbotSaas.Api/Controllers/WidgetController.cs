@@ -62,7 +62,8 @@ public sealed class WidgetController : ControllerBase
             bot.LogoUrl,
             bot.WhatsAppNumber,
             bot.EnableLeadCapture,
-            starters));
+            starters,
+            BotsController.ParseWidgetDesign(bot.WidgetThemeJson)));
     }
 
     [HttpGet("{publicKey}/history/{visitorSessionId}")]

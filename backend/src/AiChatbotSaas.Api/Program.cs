@@ -78,6 +78,8 @@ using (var scope = app.Services.CreateScope())
         await db.Database.ExecuteSqlRawAsync(
             "ALTER TABLE tenants ADD COLUMN IF NOT EXISTS \"MaxBots\" integer NOT NULL DEFAULT 3;");
         await db.Database.ExecuteSqlRawAsync(
+            "ALTER TABLE bot_configs ADD COLUMN IF NOT EXISTS \"WidgetThemeJson\" text NOT NULL DEFAULT '{{}}';");
+        await db.Database.ExecuteSqlRawAsync(
             "CREATE INDEX IF NOT EXISTS ix_knowledge_chunks_fts ON knowledge_chunks USING GIN (to_tsvector('english', \"Title\" || ' ' || \"Content\"));");
     }
 

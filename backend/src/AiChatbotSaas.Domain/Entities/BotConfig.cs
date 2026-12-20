@@ -16,6 +16,7 @@ public sealed class BotConfig
     public string WidgetPosition { get; set; } = "bottom-right"; // bottom-right | bottom-left
     public bool SupportRtlAuto { get; set; } = true;
     public string? LogoUrl { get; set; }
+    public string WidgetThemeJson { get; set; } = "{}";
     public string? WhatsAppNumber { get; set; }
     public string? SupportEmail { get; set; }
 

@@ -76,6 +76,20 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise
 	return resp.json();
 }
 
+export interface BotWidgetDesign {
+	mascotType: 'icon' | 'custom' | 'robot' | 'spark' | 'owl' | 'fox';
+	launcherAnimation: 'none' | 'float' | 'pulse' | 'wiggle';
+	launcherShape: 'circle' | 'rounded' | 'pill';
+	launcherSize: 'sm' | 'md' | 'lg';
+	launcherText: string | null;
+	greetingBadge: string | null;
+	panelStyle: 'modern' | 'dark' | 'glass';
+	headerStyle: 'solid' | 'gradient';
+	accentColor: string;
+	borderRadius: number;
+	showPoweredBy: boolean;
+}
+
 export interface BotConfig {
 	id: string;
 	tenantId: string;
@@ -106,6 +120,7 @@ export interface BotConfig {
 	enableLeadCapture: boolean;
 	isActive: boolean;
 	updatedAtUtc: string;
+	widgetDesign?: BotWidgetDesign | null;
 }
 
 export interface KnowledgeSource {

@@ -23,6 +23,19 @@ public sealed record UserAccountDetailsDto(
 public sealed record UpdateProfileRequest(string FullName, string Email, string? TenantName);
 public sealed record ChangePasswordRequest(string CurrentPassword, string NewPassword);
 
+public sealed record BotWidgetDesignDto(
+    string MascotType = "icon",
+    string LauncherAnimation = "float",
+    string LauncherShape = "circle",
+    string LauncherSize = "md",
+    string? LauncherText = null,
+    string? GreetingBadge = null,
+    string PanelStyle = "modern",
+    string HeaderStyle = "gradient",
+    string AccentColor = "#0ea5e9",
+    int BorderRadius = 18,
+    bool ShowPoweredBy = true);
+
 public sealed record BotConfigDto(
     Guid Id,
     Guid TenantId,
@@ -52,7 +65,8 @@ public sealed record BotConfigDto(
     double SemanticCacheThreshold,
     bool EnableLeadCapture,
     bool IsActive,
-    DateTime UpdatedAtUtc);
+    DateTime UpdatedAtUtc,
+    BotWidgetDesignDto? WidgetDesign = null);
 
 public sealed record UpdateBotConfigRequest(
     string Name,
@@ -79,7 +93,8 @@ public sealed record UpdateBotConfigRequest(
     bool EnableSemanticCache,
     double SemanticCacheThreshold,
     bool EnableLeadCapture,
-    bool IsActive);
+    bool IsActive,
+    BotWidgetDesignDto? WidgetDesign = null);
 
 public sealed record CreateBotRequest(string Name, string CompanyName, string? WebsiteUrl, Guid? TenantId = null);
 
@@ -134,7 +149,8 @@ public sealed record PublicWidgetConfigDto(
     string? LogoUrl,
     string? WhatsAppNumber,
     bool EnableLeadCapture,
-    List<string> StarterQuestions);
+    List<string> StarterQuestions,
+    BotWidgetDesignDto? WidgetDesign = null);
 
 public sealed record WidgetChatRequest(
     string VisitorSessionId,

@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { page } from '$app/stores';
-	import { API_BASE, apiFetch, currentUser, type BotConfig } from '$lib/api';
+	import { API_BASE, apiFetch, currentUser, type BotConfig, type BotWidgetDesign } from '$lib/api';
+	import WidgetMascot from '$lib/components/WidgetMascot.svelte';
 	import { Badge } from '$lib/components/ui/badge';
 	import { Button } from '$lib/components/ui/button';
 	import {
@@ -22,6 +23,7 @@
 	import { Input } from '$lib/components/ui/input';
 	import { Label } from '$lib/components/ui/label';
 	import { Select } from '$lib/components/ui/select';
+	import { Separator } from '$lib/components/ui/separator';
 	import { Switch } from '$lib/components/ui/switch';
 	import { Tabs, TabsContent, TabsList, TabsTrigger } from '$lib/components/ui/tabs';
 	import { Textarea } from '$lib/components/ui/textarea';
@@ -36,7 +38,10 @@
 		RotateCcw,
 		Code2,
 		Palette,
+		Smile,
 		Sparkles,
+		Upload,
+		Trash2,
 		Loader2,
 		CheckCircle2,
 		AlertCircle
@@ -54,7 +59,31 @@
 	let selectedTenantId = $state('');
 	let bots = $state<BotConfig[]>([]);
 	let selectedId = $state('');
+	const defaultDesign = (): BotWidgetDesign => ({
+		mascotType: 'icon',
+		launcherAnimation: 'float',
+		launcherShape: 'circle',
+		launcherSize: 'md',
+		launcherText: null,
+		greetingBadge: null,
+		panelStyle: 'modern',
+		headerStyle: 'gradient',
+		accentColor: '#0ea5e9',
+		borderRadius: 18,
+		showPoweredBy: true
+	});
+
+	const mascotPresets = [
+		{ value: 'icon', label: 'Classic Bubble' },
+		{ value: 'robot', label: 'Animated Bot' },
+		{ value: 'spark', label: 'AI Spark' },
+		{ value: 'owl', label: 'Wise Owl' },
+		{ value: 'fox', label: 'Friendly Fox' },
+		{ value: 'custom', label: 'Custom Mascot / GIF' }
+	] as const;
+
 	let form = $state<BotConfig | null>(null);
+	let design = $state<BotWidgetDesign>(defaultDesign());
 	let startersText = $state('');
 	let configTab = $state('appearance');
 	let saving = $state(false);
@@ -112,8 +141,64 @@
 	function selectBot(b: BotConfig) {
 		selectedId = b.id;
 		form = { ...b };
+		design = { ...defaultDesign(), ...(b.widgetDesign ?? {}) };
+		if (!b.widgetDesign && b.logoUrl) design.mascotType = 'custom';
 		startersText = b.starterQuestions.join('\n');
 		sandboxMsgs = [{ role: 'assistant', content: b.welcomeMessage }];
+	}
+
+	async function handleMascotUpload(e: Event) {
+		const input = e.currentTarget as HTMLInputElement;
+		const file = input.files?.[0];
+		if (!file || !form) return;
+
+		if (file.type === 'image/gif' || file.type === 'image/svg+xml') {
+			if (file.size > 220_000) {
+				msgError = true;
+				msg = 'Animated GIF/SVG mascot must be under 220 KB (or paste an external image URL instead).';
+				input.value = '';
+				return;
+			}
+			const reader = new FileReader();
+			reader.onload = () => {
+				if (form && typeof reader.result === 'string') {
+					form.logoUrl = reader.result;
+					design.mascotType = 'custom';
+				}
+			};
+			reader.readAsDataURL(file);
+			input.value = '';
+			return;
+		}
+
+		// Resize raster images to crisp 160x160 PNG data URL
+		const url = URL.createObjectURL(file);
+		const img = new Image();
+		img.onload = () => {
+			const size = 160;
+			const canvas = document.createElement('canvas');
+			canvas.width = size;
+			canvas.height = size;
+			const ctx = canvas.getContext('2d');
+			if (ctx) {
+				const minDim = Math.min(img.width, img.height);
+				const sx = (img.width - minDim) / 2;
+				const sy = (img.height - minDim) / 2;
+				ctx.drawImage(img, sx, sy, minDim, minDim, 0, 0, size, size);
+				if (form) {
+					form.logoUrl = canvas.toDataURL('image/png');
+					design.mascotType = 'custom';
+				}
+			}
+			URL.revokeObjectURL(url);
+		};
+		img.onerror = () => {
+			URL.revokeObjectURL(url);
+			msgError = true;
+			msg = 'Could not read image file.';
+		};
+		img.src = url;
+		input.value = '';
 	}
 
 	async function handleSave(e: Event) {
@@ -153,7 +238,13 @@
 					enableSemanticCache: form.enableSemanticCache,
 					semanticCacheThreshold: Number(form.semanticCacheThreshold),
 					enableLeadCapture: form.enableLeadCapture,
-					isActive: form.isActive
+					isActive: form.isActive,
+					widgetDesign: {
+						...design,
+						borderRadius: Number(design.borderRadius) || 18,
+						launcherText: design.launcherText?.trim() || null,
+						greetingBadge: design.greetingBadge?.trim() || null
+					}
 				})
 			});
 			msg = 'Bot configuration saved successfully.';
@@ -445,10 +536,14 @@
 									</CardDescription>
 								</div>
 
-								<TabsList class="shrink-0">
+								<TabsList class="shrink-0 flex-wrap h-auto">
 									<TabsTrigger value="appearance" class="gap-1.5 text-xs">
 										<Palette class="size-3.5 text-pink-600 dark:text-pink-400" />
-										<span>Appearance</span>
+										<span>Basics</span>
+									</TabsTrigger>
+									<TabsTrigger value="design" class="gap-1.5 text-xs">
+										<Smile class="size-3.5 text-indigo-600 dark:text-indigo-400" />
+										<span>Mascot &amp; Design</span>
 									</TabsTrigger>
 									<TabsTrigger value="prompts" class="gap-1.5 text-xs">
 										<Sparkles class="size-3.5 text-amber-600 dark:text-amber-400" />
@@ -493,35 +588,21 @@
 
 								<div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-start">
 									<div class="flex flex-col gap-1.5">
-										<Label for="bot-color">Theme Color</Label>
-										<div class="flex items-center gap-2">
-											<input
-												id="bot-color"
-												type="color"
-												bind:value={form.primaryColor}
-												class="h-9 w-12 shrink-0 rounded-xl border border-input bg-card p-1 cursor-pointer"
-											/>
-											<Input bind:value={form.primaryColor} class="font-mono text-xs" />
-										</div>
-									</div>
-									<div class="flex flex-col gap-1.5">
 										<Label for="bot-pos">Widget Position</Label>
 										<Select id="bot-pos" bind:value={form.widgetPosition}>
 											<option value="bottom-right">Bottom Right</option>
 											<option value="bottom-left">Bottom Left</option>
 										</Select>
 									</div>
-								</div>
-
-								<div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-start">
 									<div class="flex flex-col gap-1.5">
 										<Label for="bot-wa">WhatsApp Handoff</Label>
 										<Input id="bot-wa" bind:value={form.whatsAppNumber} placeholder="+973..." />
 									</div>
-									<div class="flex flex-col gap-1.5">
-										<Label for="bot-email">Support Email</Label>
-										<Input id="bot-email" type="email" bind:value={form.supportEmail} placeholder="support@company.com" />
-									</div>
+								</div>
+
+								<div class="flex flex-col gap-1.5">
+									<Label for="bot-email">Support Email</Label>
+									<Input id="bot-email" type="email" bind:value={form.supportEmail} placeholder="support@company.com" />
 								</div>
 
 								<div class="flex items-center justify-between gap-4 rounded-xl bg-muted/35 border border-border/60 px-4 py-3">
@@ -534,6 +615,200 @@
 										</p>
 									</div>
 									<Switch id="bot-active" bind:checked={form.isActive} />
+								</div>
+							</TabsContent>
+
+							<!-- Tab 2: Mascot & Widget Design -->
+							<TabsContent value="design" class="space-y-5 mt-0">
+								<!-- Mascot Picker -->
+								<div class="space-y-2">
+									<Label>Company Mascot / Launcher Avatar</Label>
+									<div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+										{#each mascotPresets as preset}
+											<button
+												type="button"
+												onclick={() => (design.mascotType = preset.value)}
+												class="flex items-center gap-2.5 rounded-xl border p-2.5 text-left text-xs font-medium transition-all cursor-pointer {design.mascotType === preset.value
+													? 'border-brand bg-brand/8 ring-2 ring-brand/20 text-foreground'
+													: 'border-border bg-muted/20 hover:bg-accent/50 text-muted-foreground'}"
+											>
+												<div
+													class="size-9 rounded-xl text-white flex items-center justify-center shrink-0 overflow-hidden shadow-xs"
+													style="background: linear-gradient(135deg, {form.primaryColor || '#2563eb'}, {design.accentColor || '#0ea5e9'})"
+												>
+													<WidgetMascot type={preset.value} logoUrl={form.logoUrl} size={22} />
+												</div>
+												<span class="truncate">{preset.label}</span>
+											</button>
+										{/each}
+									</div>
+								</div>
+
+								<!-- Custom Mascot / Logo Upload or URL -->
+								<div class="rounded-xl border border-border/70 bg-muted/25 p-3.5 space-y-3">
+									<div class="flex flex-wrap items-center justify-between gap-2">
+										<div>
+											<div class="text-xs font-semibold text-foreground">Custom Mascot / Company Logo</div>
+											<div class="text-[11px] text-muted-foreground">Upload PNG/JPG/WebP/animated GIF or paste a hosted image URL.</div>
+										</div>
+										<div class="flex items-center gap-2">
+											<label class="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-2.5 py-1.5 text-xs font-medium text-foreground hover:bg-accent cursor-pointer transition-colors">
+												<Upload class="size-3.5 text-brand" />
+												<span>Upload Image</span>
+												<input
+													type="file"
+													accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml"
+													onchange={handleMascotUpload}
+													class="hidden"
+												/>
+											</label>
+											{#if form.logoUrl}
+												<Button
+													type="button"
+													variant="ghost"
+													size="sm"
+													onclick={() => {
+														if (form) form.logoUrl = null;
+														if (design.mascotType === 'custom') design.mascotType = 'robot';
+													}}
+													class="h-7 px-2 text-xs text-rose-600 hover:text-rose-700 hover:bg-rose-500/10"
+												>
+													<Trash2 class="size-3.5" />
+													<span>Clear</span>
+												</Button>
+											{/if}
+										</div>
+									</div>
+									<Input
+										id="bot-logo"
+										bind:value={form.logoUrl}
+										oninput={() => {
+											if (form?.logoUrl?.trim()) design.mascotType = 'custom';
+										}}
+										placeholder="https://example.com/mascot.gif (or use Upload Image)"
+										class="font-mono text-xs"
+									/>
+								</div>
+
+								<Separator />
+
+								<!-- Colors & Header Theme -->
+								<div class="grid grid-cols-1 sm:grid-cols-3 gap-4 items-start">
+									<div class="flex flex-col gap-1.5">
+										<Label for="bot-color">Primary Color</Label>
+										<div class="flex items-center gap-2">
+											<input
+												id="bot-color"
+												type="color"
+												bind:value={form.primaryColor}
+												class="h-9 w-11 shrink-0 rounded-xl border border-input bg-card p-1 cursor-pointer"
+											/>
+											<Input bind:value={form.primaryColor} class="font-mono text-xs" />
+										</div>
+									</div>
+									<div class="flex flex-col gap-1.5">
+										<Label for="bot-accent">Accent Gradient Color</Label>
+										<div class="flex items-center gap-2">
+											<input
+												id="bot-accent"
+												type="color"
+												bind:value={design.accentColor}
+												class="h-9 w-11 shrink-0 rounded-xl border border-input bg-card p-1 cursor-pointer"
+											/>
+											<Input bind:value={design.accentColor} class="font-mono text-xs" />
+										</div>
+									</div>
+									<div class="flex flex-col gap-1.5">
+										<Label for="bot-hstyle">Header Fill</Label>
+										<Select id="bot-hstyle" bind:value={design.headerStyle}>
+											<option value="gradient">Gradient Blend</option>
+											<option value="solid">Solid Color</option>
+										</Select>
+									</div>
+								</div>
+
+								<!-- Launcher Animation, Shape & Size -->
+								<div class="grid grid-cols-1 sm:grid-cols-3 gap-4 items-start">
+									<div class="flex flex-col gap-1.5">
+										<Label for="bot-anim">Mascot Animation</Label>
+										<Select id="bot-anim" bind:value={design.launcherAnimation}>
+											<option value="float">Gentle Float</option>
+											<option value="pulse">Attention Pulse</option>
+											<option value="wiggle">Playful Wave</option>
+											<option value="none">Static (None)</option>
+										</Select>
+									</div>
+									<div class="flex flex-col gap-1.5">
+										<Label for="bot-shape">Launcher Shape</Label>
+										<Select id="bot-shape" bind:value={design.launcherShape}>
+											<option value="circle">Circle</option>
+											<option value="rounded">Rounded Square</option>
+											<option value="pill">Pill with Label</option>
+										</Select>
+									</div>
+									<div class="flex flex-col gap-1.5">
+										<Label for="bot-size">Launcher Size</Label>
+										<Select id="bot-size" bind:value={design.launcherSize}>
+											<option value="sm">Compact (50px)</option>
+											<option value="md">Standard (58px)</option>
+											<option value="lg">Large Mascot (68px)</option>
+										</Select>
+									</div>
+								</div>
+
+								<div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-start">
+									<div class="flex flex-col gap-1.5">
+										<Label for="bot-ltext">Launcher Pill Label (for Pill shape)</Label>
+										<Input
+											id="bot-ltext"
+											bind:value={design.launcherText}
+											placeholder="e.g. Chat with us!"
+											maxlength={28}
+										/>
+									</div>
+									<div class="flex flex-col gap-1.5">
+										<Label for="bot-gbadge">Greeting Callout Bubble</Label>
+										<Input
+											id="bot-gbadge"
+											bind:value={design.greetingBadge}
+											placeholder="e.g. Need help? Ask our AI!"
+											maxlength={80}
+										/>
+									</div>
+								</div>
+
+								<div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-start">
+									<div class="flex flex-col gap-1.5">
+										<Label for="bot-pstyle">Chat Panel Theme</Label>
+										<Select id="bot-pstyle" bind:value={design.panelStyle}>
+											<option value="modern">Crisp Light</option>
+											<option value="glass">Frosted Glass</option>
+											<option value="dark">Midnight Navy Dark</option>
+										</Select>
+									</div>
+									<div class="flex flex-col gap-1.5">
+										<Label for="bot-rad">Corner Radius ({design.borderRadius}px)</Label>
+										<input
+											id="bot-rad"
+											type="range"
+											min={8}
+											max={28}
+											bind:value={design.borderRadius}
+											class="h-9 w-full accent-brand cursor-pointer"
+										/>
+									</div>
+								</div>
+
+								<div class="flex items-center justify-between gap-4 rounded-xl bg-muted/35 border border-border/60 px-4 py-3">
+									<div class="space-y-0.5">
+										<Label for="bot-powered" class="text-[13px] font-medium cursor-pointer">
+											Show Footer Label
+										</Label>
+										<p class="text-[11px] text-muted-foreground">
+											Display "AI Support Assistant" caption beneath the input box.
+										</p>
+									</div>
+									<Switch id="bot-powered" bind:checked={design.showPoweredBy} />
 								</div>
 							</TabsContent>
 
@@ -638,22 +913,29 @@
 				</Tabs>
 			</form>
 
-			<!-- Live Sandbox Tester -->
-			<div class="lg:col-span-5 lg:sticky lg:top-20">
-				<Card class="flex flex-col h-[640px] overflow-hidden">
+			<!-- Live Sandbox & Animated Mascot Preview -->
+			<div class="lg:col-span-5 lg:sticky lg:top-20 space-y-4">
+				<Card
+					class="flex flex-col h-[580px] overflow-hidden {design.panelStyle === 'dark'
+						? 'bg-[#0f172a] border-slate-700/60 text-slate-100'
+						: ''}"
+					style="border-radius: {design.borderRadius}px"
+				>
 					<!-- Sandbox Header -->
-					<div class="px-4 py-3.5 border-b border-border flex items-center justify-between bg-muted/30 shrink-0">
-						<div class="flex items-center gap-2.5">
-							<div
-								class="size-8 rounded-full flex items-center justify-center text-white shadow-xs"
-								style="background-color: {form.primaryColor || '#0d0d0d'}"
-							>
-								<Bot class="size-4" />
+					<div
+						class="px-4 py-3.5 flex items-center justify-between text-white shrink-0"
+						style="background: {design.headerStyle === 'gradient'
+							? `linear-gradient(135deg, ${form.primaryColor || '#2563eb'}, ${design.accentColor || '#0ea5e9'})`
+							: form.primaryColor || '#2563eb'}"
+					>
+						<div class="flex items-center gap-2.5 min-w-0">
+							<div class="size-9 rounded-xl bg-white/20 flex items-center justify-center text-white overflow-hidden shrink-0">
+								<WidgetMascot type={design.mascotType} logoUrl={form.logoUrl} size={24} />
 							</div>
-							<div>
-								<div class="text-xs font-semibold text-foreground leading-tight">{form.name}</div>
-								<div class="text-[11px] text-muted-foreground flex items-center gap-1">
-									<span class="size-1.5 rounded-full bg-emerald"></span>
+							<div class="min-w-0">
+								<div class="text-xs font-semibold text-white leading-tight truncate">{form.name}</div>
+								<div class="text-[11px] text-white/85 flex items-center gap-1">
+									<span class="size-1.5 rounded-full bg-emerald-400"></span>
 									<span>Live Sandbox</span>
 								</div>
 							</div>
@@ -666,7 +948,7 @@
 								sandboxSession = `sb_${Date.now()}`;
 								sandboxMsgs = [{ role: 'assistant', content: form?.welcomeMessage || 'Hello!' }];
 							}}
-							class="h-7 px-2.5 text-xs"
+							class="h-7 px-2.5 text-xs text-white hover:bg-white/20 hover:text-white"
 						>
 							<RotateCcw class="size-3" />
 							<span>Reset</span>
@@ -674,15 +956,17 @@
 					</div>
 
 					<!-- Sandbox Messages -->
-					<div class="flex-1 overflow-y-auto p-4 space-y-3 bg-muted/20">
+					<div class="flex-1 overflow-y-auto p-4 space-y-3 {design.panelStyle === 'dark' ? 'bg-[#0b1220]' : 'bg-muted/20'}">
 						{#each sandboxMsgs as m}
 							<div class="flex {m.role === 'visitor' ? 'justify-end' : 'justify-start'}">
 								<div
 									class="max-w-[85%] px-3.5 py-2.5 rounded-2xl text-[13px] leading-relaxed whitespace-pre-wrap {m.role === 'visitor'
 										? 'text-white rounded-br-md shadow-xs'
-										: 'bg-card border border-border text-foreground rounded-bl-md apple-shadow'}"
+										: design.panelStyle === 'dark'
+											? 'bg-slate-800 border border-slate-700 text-slate-100 rounded-bl-md'
+											: 'bg-card border border-border text-foreground rounded-bl-md apple-shadow'}"
 									style={m.role === 'visitor'
-										? `background-color: ${form.primaryColor || '#0d0d0d'}`
+										? `background-color: ${form.primaryColor || '#2563eb'}`
 										: ''}
 								>
 									{#if m.content}
@@ -705,7 +989,9 @@
 										type="button"
 										onclick={() => sendSandboxMessage(starter)}
 										disabled={sandboxBusy}
-										class="px-3 py-1.5 rounded-full border border-border bg-card hover:bg-accent text-xs font-medium text-foreground transition-colors cursor-pointer"
+										class="px-3 py-1.5 rounded-full border text-xs font-medium transition-colors cursor-pointer {design.panelStyle === 'dark'
+											? 'border-slate-700 bg-slate-800 text-slate-100 hover:bg-slate-700'
+											: 'border-border bg-card hover:bg-accent text-foreground'}"
 									>
 										{starter}
 									</button>
@@ -715,22 +1001,77 @@
 					</div>
 
 					<!-- Sandbox Composer -->
-					<form onsubmit={sendSandbox} class="p-3 border-t border-border bg-card flex items-center gap-2 shrink-0">
+					<form onsubmit={sendSandbox} class="p-3 border-t flex items-center gap-2 shrink-0 {design.panelStyle === 'dark' ? 'border-slate-700/60 bg-[#0f172a]' : 'border-border bg-card'}">
 						<Input
 							bind:value={sandboxInput}
 							placeholder="Ask a real customer question..."
 							disabled={sandboxBusy}
-							class="rounded-full bg-muted/40 border-border/80"
+							class="rounded-full {design.panelStyle === 'dark' ? 'bg-slate-800 border-slate-700 text-slate-100' : 'bg-muted/40 border-border/80'}"
 						/>
 						<Button
 							type="submit"
 							disabled={sandboxBusy || !sandboxInput.trim()}
 							size="icon"
-							class="rounded-full shrink-0"
+							class="rounded-full shrink-0 text-white"
+							style="background-color: {form.primaryColor || '#2563eb'}"
 						>
 							<Send class="size-3.5" />
 						</Button>
 					</form>
+				</Card>
+
+				<!-- Live Mascot & Launcher Preview -->
+				<Card class="p-4 bg-muted/25">
+					<div class="flex items-center justify-between gap-4">
+						<div class="space-y-0.5 min-w-0">
+							<div class="text-xs font-semibold text-foreground">Mascot &amp; Launcher Preview</div>
+							<div class="text-[11px] text-muted-foreground">
+								{design.launcherAnimation === 'none' ? 'Static' : design.launcherAnimation} &bull; {design.launcherShape} &bull; {form.widgetPosition}
+							</div>
+							{#if design.greetingBadge}
+								<div class="mt-2 inline-block rounded-xl border border-border bg-card px-3 py-1.5 text-[11px] font-medium text-foreground shadow-xs">
+									{design.greetingBadge}
+								</div>
+							{/if}
+						</div>
+
+						<div
+							class="shrink-0 text-white flex items-center justify-center shadow-lg overflow-hidden preview-launcher {design.launcherAnimation !== 'none'
+								? `anim-${design.launcherAnimation}`
+								: ''}"
+							style="
+								height: {design.launcherSize === 'lg' ? 68 : design.launcherSize === 'sm' ? 50 : 58}px;
+								width: {design.launcherShape === 'pill' && design.launcherText?.trim()
+									? 'auto'
+									: `${design.launcherSize === 'lg' ? 68 : design.launcherSize === 'sm' ? 50 : 58}px`};
+								padding: {design.launcherShape === 'pill' && design.launcherText?.trim() ? '0 16px 0 10px' : '0'};
+								gap: 8px;
+								border-radius: {design.launcherShape === 'rounded' ? '18px' : '999px'};
+								background: {design.headerStyle === 'gradient'
+									? `linear-gradient(135deg, ${form.primaryColor || '#2563eb'}, ${design.accentColor || '#0ea5e9'})`
+									: form.primaryColor || '#2563eb'};
+							"
+						>
+							{#if design.mascotType === 'custom' && form.logoUrl}
+								<img
+									src={form.logoUrl}
+									alt="Mascot preview"
+									class={design.launcherShape === 'pill' && design.launcherText?.trim()
+										? 'size-9 rounded-full object-cover'
+										: 'w-full h-full object-cover'}
+								/>
+							{:else}
+								<WidgetMascot
+									type={design.mascotType}
+									logoUrl={form.logoUrl}
+									size={design.launcherSize === 'lg' ? 34 : design.launcherSize === 'sm' ? 24 : 28}
+								/>
+							{/if}
+							{#if design.launcherShape === 'pill' && design.launcherText?.trim()}
+								<span class="text-xs font-bold whitespace-nowrap">{design.launcherText}</span>
+							{/if}
+						</div>
+					</div>
 				</Card>
 			</div>
 		</div>
@@ -759,3 +1100,48 @@
 		</Card>
 	{/if}
 </div>
+
+<style>
+	@keyframes pv-float {
+		0%, 100% {
+			transform: translateY(0);
+		}
+		50% {
+			transform: translateY(-5px);
+		}
+	}
+	@keyframes pv-pulse {
+		0% {
+			box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.45);
+		}
+		70% {
+			box-shadow: 0 0 0 12px rgba(59, 130, 246, 0);
+		}
+		100% {
+			box-shadow: 0 0 0 0 rgba(59, 130, 246, 0);
+		}
+	}
+	@keyframes pv-wiggle {
+		0%, 82%, 100% {
+			transform: rotate(0deg);
+		}
+		86% {
+			transform: rotate(-9deg) scale(1.04);
+		}
+		90% {
+			transform: rotate(9deg) scale(1.04);
+		}
+		94% {
+			transform: rotate(-5deg);
+		}
+	}
+	.anim-float {
+		animation: pv-float 3s ease-in-out infinite;
+	}
+	.anim-pulse {
+		animation: pv-pulse 2.2s infinite;
+	}
+	.anim-wiggle {
+		animation: pv-wiggle 4.2s ease-in-out infinite;
+	}
+</style>
