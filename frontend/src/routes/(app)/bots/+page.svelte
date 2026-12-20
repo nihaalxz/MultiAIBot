@@ -149,6 +149,14 @@
 	const isIm = $derived(design.panelStyle === 'imessage');
 	const isDark = $derived(design.panelStyle === 'dark');
 	const igGrad = 'background: linear-gradient(135deg, #5b51d8 0%, #833ab4 45%, #c13584 82%, #e1306c 100%);';
+	const isCustomLogoInHeader = $derived(
+		Boolean(form?.logoUrl?.trim()) && (design.mascotType === 'custom' || design.mascotType === 'icon')
+	);
+	const isStandaloneCustomMascot = $derived(
+		design.mascotType === 'custom' &&
+			Boolean(form?.logoUrl?.trim()) &&
+			!(design.launcherShape === 'pill' && design.launcherText?.trim())
+	);
 	let startersText = $state('');
 	let configTab = $state('appearance');
 	let saving = $state(false);
@@ -212,16 +220,12 @@
 		sandboxMsgs = [{ role: 'assistant', content: b.welcomeMessage }];
 	}
 
-	async function handleMascotUpload(e: Event) {
-		const input = e.currentTarget as HTMLInputElement;
-		const file = input.files?.[0];
-		if (!file || !form) return;
-
+	function processMascotFile(file: File) {
+		if (!form) return;
 		if (file.type === 'image/gif' || file.type === 'image/svg+xml') {
 			if (file.size > 220_000) {
 				msgError = true;
 				msg = 'Animated GIF/SVG mascot must be under 220 KB (or paste an external image URL instead).';
-				input.value = '';
 				return;
 			}
 			const reader = new FileReader();
@@ -232,24 +236,24 @@
 				}
 			};
 			reader.readAsDataURL(file);
-			input.value = '';
 			return;
 		}
 
-		// Resize raster images to crisp 160x160 PNG data URL
+		// Preserve full aspect ratio & PNG alpha transparency (max longest edge 192px)
 		const url = URL.createObjectURL(file);
 		const img = new Image();
 		img.onload = () => {
-			const size = 160;
+			const maxDim = 192;
+			const scale = Math.min(1, maxDim / Math.max(img.width || 1, img.height || 1));
+			const w = Math.max(1, Math.round((img.width || maxDim) * scale));
+			const h = Math.max(1, Math.round((img.height || maxDim) * scale));
 			const canvas = document.createElement('canvas');
-			canvas.width = size;
-			canvas.height = size;
+			canvas.width = w;
+			canvas.height = h;
 			const ctx = canvas.getContext('2d');
 			if (ctx) {
-				const minDim = Math.min(img.width, img.height);
-				const sx = (img.width - minDim) / 2;
-				const sy = (img.height - minDim) / 2;
-				ctx.drawImage(img, sx, sy, minDim, minDim, 0, 0, size, size);
+				ctx.clearRect(0, 0, w, h);
+				ctx.drawImage(img, 0, 0, w, h);
 				if (form) {
 					form.logoUrl = canvas.toDataURL('image/png');
 					design.mascotType = 'custom';
@@ -263,7 +267,29 @@
 			msg = 'Could not read image file.';
 		};
 		img.src = url;
+	}
+
+	async function handleMascotUpload(e: Event) {
+		const input = e.currentTarget as HTMLInputElement;
+		const file = input.files?.[0];
+		if (!file) return;
+		processMascotFile(file);
 		input.value = '';
+	}
+
+	function handleMascotPaste(e: ClipboardEvent) {
+		const items = e.clipboardData?.items;
+		if (!items) return;
+		for (const item of items) {
+			if (item.type.startsWith('image/')) {
+				const file = item.getAsFile();
+				if (file) {
+					e.preventDefault();
+					processMascotFile(file);
+					return;
+				}
+			}
+		}
 	}
 
 	async function handleSave(e: Event) {
@@ -736,8 +762,12 @@
 													: 'border-border bg-muted/20 hover:bg-accent/50 text-muted-foreground'}"
 											>
 												<div
-													class="size-9 rounded-xl text-white flex items-center justify-center shrink-0 overflow-hidden shadow-xs"
-													style="background: linear-gradient(135deg, {form.primaryColor || '#2563eb'}, {design.accentColor || '#0ea5e9'})"
+													class="size-9 rounded-xl flex items-center justify-center shrink-0 overflow-hidden {preset.value === 'custom' && form.logoUrl
+														? 'bg-transparent text-foreground p-0.5'
+														: 'text-white shadow-xs'}"
+													style={preset.value === 'custom' && form.logoUrl
+														? ''
+														: `background: linear-gradient(135deg, ${form.primaryColor || '#2563eb'}, ${design.accentColor || '#0ea5e9'})`}
 												>
 													<WidgetMascot type={preset.value} logoUrl={form.logoUrl} size={22} />
 												</div>
@@ -748,11 +778,11 @@
 								</div>
 
 								<!-- Custom Mascot / Logo Upload or URL -->
-								<div class="rounded-xl border border-border/70 bg-muted/25 p-3.5 space-y-3">
+								<div class="rounded-xl border border-border/70 bg-muted/25 p-3.5 space-y-3" onpaste={handleMascotPaste}>
 									<div class="flex flex-wrap items-center justify-between gap-2">
 										<div>
 											<div class="text-xs font-semibold text-foreground">Custom Mascot / Company Logo</div>
-											<div class="text-[11px] text-muted-foreground">Upload PNG/JPG/WebP/animated GIF or paste a hosted image URL.</div>
+											<div class="text-[11px] text-muted-foreground">Upload or paste a transparent PNG/SVG/GIF, or paste a hosted image URL.</div>
 										</div>
 										<div class="flex items-center gap-2">
 											<label class="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-2.5 py-1.5 text-xs font-medium text-foreground hover:bg-accent cursor-pointer transition-colors">
@@ -1181,13 +1211,15 @@
 						style={isWa ? 'background: #075e54;' : (isIg || isIm) ? '' : previewFillCss}
 					>
 						<div class="flex items-center gap-2.5 min-w-0">
-							<div class="{isIg ? 'p-[2px] rounded-full bg-gradient-to-tr from-[#f09433] via-[#dc2743] to-[#bc1888] shrink-0' : 'shrink-0'}">
+							<div class="{isIg && !isCustomLogoInHeader ? 'p-[2px] rounded-full bg-gradient-to-tr from-[#f09433] via-[#dc2743] to-[#bc1888] shrink-0' : 'shrink-0'}">
 								<div
-									class="size-9 flex items-center justify-center overflow-hidden {(isWa || isIg || isIm) ? 'rounded-full' : 'rounded-xl'} {isIg
-										? 'bg-slate-100 text-slate-900 border-2 border-white'
-										: isIm
-											? 'bg-slate-200 text-slate-900'
-											: 'bg-white/20 text-white'}"
+									class="h-9 flex items-center justify-center overflow-hidden {isCustomLogoInHeader
+										? 'w-auto max-w-16 bg-transparent'
+										: `w-9 ${(isWa || isIg || isIm) ? 'rounded-full' : 'rounded-xl'} ${isIg
+											? 'bg-slate-100 text-slate-900 border-2 border-white'
+											: isIm
+												? 'bg-slate-200 text-slate-900'
+												: 'bg-white/20 text-white'}`}"
 								>
 									<WidgetMascot type={design.mascotType} logoUrl={form.logoUrl} size={24} />
 								</div>
@@ -1371,19 +1403,22 @@
 						</div>
 
 						<div
-							class="shrink-0 text-white flex items-center justify-center shadow-lg overflow-hidden preview-launcher {design.launcherAnimation !== 'none'
+							class="shrink-0 flex items-center justify-center preview-launcher {isStandaloneCustomMascot
+								? 'bg-transparent overflow-visible'
+								: 'text-white shadow-lg overflow-hidden'} {design.launcherAnimation !== 'none'
 								? `anim-${design.launcherAnimation}`
 								: ''}"
 							style="
 								height: {design.launcherSize === 'lg' ? 68 : design.launcherSize === 'sm' ? 50 : 58}px;
-								width: {design.launcherShape === 'pill' && design.launcherText?.trim()
+								width: {isStandaloneCustomMascot || (design.launcherShape === 'pill' && design.launcherText?.trim())
 									? 'auto'
 									: `${design.launcherSize === 'lg' ? 68 : design.launcherSize === 'sm' ? 50 : 58}px`};
+								max-width: {isStandaloneCustomMascot ? `${(design.launcherSize === 'lg' ? 68 : design.launcherSize === 'sm' ? 50 : 58) * 2.4}px` : 'none'};
 								padding: {design.launcherShape === 'pill' && design.launcherText?.trim() ? '0 16px 0 10px' : '0'};
 								gap: 8px;
-								border-radius: {design.launcherShape === 'rounded' ? '18px' : '999px'};
+								border-radius: {isStandaloneCustomMascot ? '0' : design.launcherShape === 'rounded' ? '18px' : '999px'};
 								font-family: {previewFontCss};
-								{previewFillCss}
+								{isStandaloneCustomMascot ? '' : previewFillCss}
 							"
 						>
 							{#if design.mascotType === 'custom' && form.logoUrl}
@@ -1391,8 +1426,8 @@
 									src={form.logoUrl}
 									alt="Mascot preview"
 									class={design.launcherShape === 'pill' && design.launcherText?.trim()
-										? 'size-9 rounded-full object-cover'
-										: 'w-full h-full object-cover'}
+										? 'h-9 w-auto max-w-14 object-contain'
+										: 'h-full w-auto max-w-full object-contain drop-shadow-[0_8px_16px_rgba(15,23,42,0.22)]'}
 								/>
 							{:else}
 								<WidgetMascot

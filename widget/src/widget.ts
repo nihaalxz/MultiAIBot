@@ -352,6 +352,8 @@
 
 		const doubleCheckSvg = '<svg width="14" height="10" viewBox="0 0 16 11" fill="none" style="display:inline-block;vertical-align:-1px;margin-left:3px;"><path d="M11.5 1.5L5.2 8.2L2.5 5.5" stroke="#53bdeb" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M14.5 1.5L8.2 8.2L6.8 6.8" stroke="#53bdeb" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
+		const isCustomLogoInHeader = Boolean(config?.logoUrl) && (design.mascotType === 'custom' || design.mascotType === 'icon');
+		const isStandaloneCustomMascot = design.mascotType === 'custom' && Boolean(config?.logoUrl) && !isOpen && !isPill;
 		const lastVisitorIdx = messages.reduce((acc, msg, i) => (msg.role === 'visitor' ? i : acc), -1);
 		const animClass = !isOpen && design.launcherAnimation !== 'none' ? `anim-${design.launcherAnimation}` : '';
 		const panelBottom = sizePx + 32;
@@ -371,19 +373,23 @@
         .tx-twinkle { transform-box: fill-box; transform-origin: center; animation: tx-twinkle 2.8s ease-in-out infinite; }
         .launcher {
           position: fixed; bottom: 20px; ${sideCss} z-index: 2147483000;
-          height: ${sizePx}px; ${isPill ? 'padding: 0 18px 0 12px; gap: 9px; width: auto;' : `width: ${sizePx}px; padding: 0;`}
-          border-radius: ${launcherRadius}; border: none;
-          ${fillBg} color: #fff; cursor: pointer;
-          box-shadow: 0 10px 25px rgba(15,23,42,0.28);
+          height: ${sizePx}px; ${isStandaloneCustomMascot
+            ? `width: auto; max-width: ${Math.round(sizePx * 2.4)}px; padding: 0; border-radius: 0; background: transparent; box-shadow: none; overflow: visible;`
+            : `${isPill ? 'padding: 0 18px 0 12px; gap: 9px; width: auto;' : `width: ${sizePx}px; padding: 0;`} border-radius: ${launcherRadius}; ${fillBg} box-shadow: 0 10px 25px rgba(15,23,42,0.28); overflow: hidden;`}
+          border: none; color: #fff; cursor: pointer;
           display: flex; align-items: center; justify-content: center;
           transition: transform 0.2s ease, box-shadow 0.2s ease;
-          overflow: hidden;
         }
         .launcher.anim-float { animation: tx-float 3s ease-in-out infinite; }
         .launcher.anim-pulse { animation: tx-pulse 2.2s infinite; }
         .launcher.anim-wiggle { animation: tx-wiggle 4.2s ease-in-out infinite; }
         .launcher:hover { transform: translateY(-2px) scale(1.04); animation-play-state: paused; }
-        .launcher-img { width: ${isPill ? `${sizePx - 16}px` : '100%'}; height: ${isPill ? `${sizePx - 16}px` : '100%'}; object-fit: cover; border-radius: ${isPill ? '999px' : '0'}; }
+        .launcher-img {
+          ${isPill
+            ? `height: ${sizePx - 14}px; width: auto; max-width: ${sizePx + 12}px; border-radius: 0;`
+            : 'height: 100%; width: auto; max-width: 100%; border-radius: 0; filter: drop-shadow(0 8px 16px rgba(15,23,42,0.22));'}
+          object-fit: contain; display: block;
+        }
         .launcher-label { font-size: ${baseFontPx}; font-weight: 700; white-space: nowrap; letter-spacing: -0.01em; }
         .greeting-pill {
           position: fixed; bottom: ${sizePx + 30}px; ${sideCss} z-index: 2147482999;
@@ -410,17 +416,17 @@
         }
         .header-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
         .avatar-wrap {
-          ${isIg ? 'padding: 2px; background: linear-gradient(45deg, #f09433, #e6683c, #dc2743, #cc2366, #bc1888); border-radius: 50%; flex-shrink: 0;' : 'flex-shrink: 0;'}
+          ${(isIg && !isCustomLogoInHeader) ? 'padding: 2px; background: linear-gradient(45deg, #f09433, #e6683c, #dc2743, #cc2366, #bc1888); border-radius: 50%; flex-shrink: 0;' : 'flex-shrink: 0;'}
         }
         .avatar {
-          width: 38px; height: 38px;
-          border-radius: ${(isWa || isIg || isIm) ? '50%' : '12px'};
-          background: ${isIg ? '#f1f5f9' : isIm ? '#e5e7eb' : 'rgba(255,255,255,0.2)'};
+          height: 36px;
+          ${isCustomLogoInHeader
+            ? 'width: auto; max-width: 68px; border-radius: 0; background: transparent; border: none;'
+            : `width: 38px; height: 38px; border-radius: ${(isWa || isIg || isIm) ? '50%' : '12px'}; background: ${isIg ? '#f1f5f9' : isIm ? '#e5e7eb' : 'rgba(255,255,255,0.2)'}; ${isIg ? 'border: 2px solid #ffffff;' : ''}`}
           color: ${(isIg || isIm) ? '#0f172a' : '#ffffff'};
-          ${isIg ? 'border: 2px solid #ffffff;' : ''}
           display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px; overflow: hidden;
         }
-        .avatar img { width: 100%; height: 100%; object-fit: cover; }
+        .avatar img { width: auto; max-width: 100%; height: 100%; object-fit: contain; display: block; }
         .title { font-size: 14px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .subtitle { font-size: 11px; color: ${headerSubColor}; display: flex; align-items: center; gap: 5px; }
         .dot { width: 7px; height: 7px; border-radius: 50%; background: ${isWa ? '#25d366' : '#22c55e'}; display: inline-block; }

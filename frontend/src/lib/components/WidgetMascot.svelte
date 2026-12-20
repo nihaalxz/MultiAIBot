@@ -13,7 +13,7 @@
 </script>
 
 {#if type === 'custom' && logoUrl}
-	<img src={logoUrl} alt="Bot mascot" class="w-full h-full object-cover {className}" />
+	<img src={logoUrl} alt="Bot mascot" class="w-full h-full object-contain {className}" />
 {:else if type === 'robot'}
 	<svg width={size} height={size} viewBox="0 0 64 64" fill="none" class={className}>
 		<g class="wm-bob">
