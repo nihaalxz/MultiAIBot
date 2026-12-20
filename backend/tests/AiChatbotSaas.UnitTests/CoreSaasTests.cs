@@ -177,6 +177,13 @@ public class CoreSaasTests
         Assert.Equal(18, parsed.BorderRadius);
         Assert.True(parsed.ShowCitations);
         Assert.True(parsed.ShowFeedback);
+
+        var wa = WidgetDesignSerializer.Parse("""{"panelStyle":"whatsapp"}""");
+        var ig = WidgetDesignSerializer.Parse("""{"panelStyle":"instagram"}""");
+        var im = WidgetDesignSerializer.Parse("""{"panelStyle":"imessage"}""");
+        Assert.Equal("whatsapp", wa.PanelStyle);
+        Assert.Equal("instagram", ig.PanelStyle);
+        Assert.Equal("imessage", im.PanelStyle);
     }
 
     private sealed class StubEmbeddingProvider : IEmbeddingProvider

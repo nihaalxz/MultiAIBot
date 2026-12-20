@@ -1,4 +1,5 @@
-(function(){"use strict";(()=>{const g=document.currentScript,w=(g==null?void 0:g.getAttribute("data-key"))||window.__TEXAS_AI_BOT_KEY__||"";if(!w){console.warn("[TexasAI Widget] Missing data-key attribute.");return}let h=(g==null?void 0:g.getAttribute("data-api"))||window.__TEXAS_AI_API_URL__||"";if(!h&&(g!=null&&g.src))try{h=new URL(g.src).origin}catch{h=window.location.origin}h=h.replace(/\/+$/,"");const W=`texas_ai_session_${w}`;let B=localStorage.getItem(W)||"";B||(B=(crypto.randomUUID?crypto.randomUUID():`${Date.now()}_${Math.random().toString(36).slice(2)}`).replace(/-/g,""),localStorage.setItem(W,B));let t=null,N=null,x=!1,C=!1,v=!1,j=!1,m=[];const P=document.createElement("div");P.id="texas-ai-chatbot-root",document.body.appendChild(P);const d=P.attachShadow({mode:"open"}),Z=/[\u0600-\u06FF]/;function p(o){return o.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;")}function O(o){let e=p(o);return e=e.replace(/\*\*(.+?)\*\*/g,"<strong>$1</strong>"),e=e.replace(/(https?:\/\/[^\s<]+)/g,'<a href="$1" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline;">$1</a>'),e.replace(/\n/g,"<br>")}function H(o,e){return o==="robot"?`<svg width="${e}" height="${e}" viewBox="0 0 64 64" fill="none">
+(function(){"use strict";(()=>{const k=document.currentScript,B=(k==null?void 0:k.getAttribute("data-key"))||window.__TEXAS_AI_BOT_KEY__||"";if(!B){console.warn("[TexasAI Widget] Missing data-key attribute.");return}let w=(k==null?void 0:k.getAttribute("data-api"))||window.__TEXAS_AI_API_URL__||"";if(!w&&(k!=null&&k.src))try{w=new URL(k.src).origin}catch{w=window.location.origin}w=w.replace(/\/+$/,"");const O=`texas_ai_session_${B}`;let I=localStorage.getItem(O)||"";I||(I=(crypto.randomUUID?crypto.randomUUID():`${Date.now()}_${Math.random().toString(36).slice(2)}`).replace(/-/g,""),localStorage.setItem(O,I));let o=null,W=null,v=!1,T=!1,A=!1,H=!1,h=[];const M=document.createElement("div");M.id="texas-ai-chatbot-root",M.style.cssText="display:block!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important;transform:none!important;",document.body.appendChild(M);const f=M.attachShadow({mode:"open"}),ae=/[\u0600-\u06FF]/;function x(a){return a.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;")}function Y(a){let e=x(a);e=e.replace(/\*\*(.+?)\*\*/g,"<strong>$1</strong>"),e=e.replace(/(https?:\/\/[^\s<]+)/g,'<a href="$1" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline;">$1</a>');const t=e.split(`
+`),s=[];for(const y of t){const m=y.match(/^\s*(?:\*|-|•)\s+(.+)$/);m?s.push(`<div class="tx-li"><span class="tx-bullet">•</span><span>${m[1]}</span></div>`):s.push(y)}return s.join("<br>").replace(/<\/div><br><div class="tx-li">/g,'</div><div class="tx-li">').replace(/<\/div><br>/g,"</div>")}function q(a){try{const e=a?new Date(a):new Date;return Number.isNaN(e.getTime())?"":e.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})}catch{return""}}function G(a,e){return a==="robot"?`<svg width="${e}" height="${e}" viewBox="0 0 64 64" fill="none">
 				<g class="tx-bob">
 					<line x1="32" y1="7" x2="32" y2="15" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/>
 					<circle cx="32" cy="6" r="3.5" fill="#fde047"/>
@@ -12,11 +13,11 @@
 				<path d="M25 43c2 2.4 12 2.4 14 0" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/>
 				<rect x="7" y="26" width="4" height="12" rx="2" fill="currentColor"/>
 				<rect x="53" y="26" width="4" height="12" rx="2" fill="currentColor"/>
-			</svg>`:o==="spark"?`<svg width="${e}" height="${e}" viewBox="0 0 64 64" fill="none">
+			</svg>`:a==="spark"?`<svg width="${e}" height="${e}" viewBox="0 0 64 64" fill="none">
 				<circle cx="32" cy="32" r="22" fill="rgba(255,255,255,0.18)" stroke="currentColor" stroke-width="2.5"/>
 				<path class="tx-twinkle" d="M32 14l4.2 13.8L50 32l-13.8 4.2L32 50l-4.2-13.8L14 32l13.8-4.2L32 14z" fill="#fde047"/>
 				<circle class="tx-bob" cx="48" cy="17" r="3" fill="#fff"/>
-			</svg>`:o==="owl"?`<svg width="${e}" height="${e}" viewBox="0 0 64 64" fill="none">
+			</svg>`:a==="owl"?`<svg width="${e}" height="${e}" viewBox="0 0 64 64" fill="none">
 				<path d="M16 20l6-7 10 5 10-5 6 7v20c0 9-7.2 16-16 16s-16-7-16-16V20z" fill="rgba(255,255,255,0.22)" stroke="currentColor" stroke-width="3"/>
 				<circle cx="24" cy="31" r="7" fill="#fff"/>
 				<circle cx="40" cy="31" r="7" fill="#fff"/>
@@ -25,19 +26,19 @@
 					<circle cx="40" cy="31" r="3.2" fill="#0f172a"/>
 				</g>
 				<path d="M29 39l3 5 3-5h-6z" fill="#f59e0b"/>
-			</svg>`:o==="fox"?`<svg width="${e}" height="${e}" viewBox="0 0 64 64" fill="none">
+			</svg>`:a==="fox"?`<svg width="${e}" height="${e}" viewBox="0 0 64 64" fill="none">
 				<path d="M14 14l11 10h14l11-10 3 22c0 10-9.4 18-21 18S11 46 11 36l3-22z" fill="rgba(255,255,255,0.22)" stroke="currentColor" stroke-width="3"/>
 				<g class="tx-blink">
 					<circle cx="24" cy="33" r="2.8" fill="#0f172a"/>
 					<circle cx="40" cy="33" r="2.8" fill="#0f172a"/>
 				</g>
 				<circle cx="32" cy="43" r="3" fill="#0f172a"/>
-			</svg>`:`<svg width="${e}" height="${e}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>`}function D(o,e){if(o.mascotType==="custom"&&e)return`<img class="launcher-img" src="${p(e)}" alt="Chat mascot" />`;const a=o.launcherSize==="lg"?34:o.launcherSize==="sm"?24:28;return H(o.mascotType,a)}function ee(o,e){return e&&(o.mascotType==="custom"||o.mascotType==="icon")?`<img src="${p(e)}" alt="Logo" />`:o.mascotType!=="icon"&&o.mascotType!=="custom"?H(o.mascotType,26):p(((t==null?void 0:t.companyName)||"AI").slice(0,2).toUpperCase())}let Y="";function te(o){if(!o||o==="system")return;const e=o.replace(/[^a-zA-Z0-9 \-]/g,"").trim();if(!e||Y===e)return;Y=e;const a=`tx-gfont-${e.toLowerCase().replace(/\s+/g,"-")}`;if(document.getElementById(a))return;const n=document.createElement("link");n.id=a,n.rel="stylesheet",n.href=`https://fonts.googleapis.com/css2?family=${encodeURIComponent(e)}:wght@400;500;600;700&display=swap`,document.head.appendChild(n)}function y(){var V;const o=(t==null?void 0:t.primaryColor)||"#2563eb",e=t==null?void 0:t.widgetDesign,a={mascotType:(e==null?void 0:e.mascotType)||(t!=null&&t.logoUrl?"custom":"icon"),launcherAnimation:(e==null?void 0:e.launcherAnimation)||"float",launcherShape:(e==null?void 0:e.launcherShape)||"circle",launcherSize:(e==null?void 0:e.launcherSize)||"md",launcherText:(e==null?void 0:e.launcherText)??null,greetingBadge:(e==null?void 0:e.greetingBadge)??null,panelStyle:(e==null?void 0:e.panelStyle)||"modern",headerStyle:(e==null?void 0:e.headerStyle)||"gradient",accentColor:(e==null?void 0:e.accentColor)||"#0ea5e9",borderRadius:(e==null?void 0:e.borderRadius)||18,showPoweredBy:(e==null?void 0:e.showPoweredBy)??!0,fontFamily:(e==null?void 0:e.fontFamily)||"system",customFontName:(e==null?void 0:e.customFontName)??null,fontSize:(e==null?void 0:e.fontSize)||"md",gradientAngle:(e==null?void 0:e.gradientAngle)||135,bubbleStyle:(e==null?void 0:e.bubbleStyle)||"rounded",chatWallpaper:(e==null?void 0:e.chatWallpaper)||"clean",panelWidth:(e==null?void 0:e.panelWidth)||"standard",headerSubtitle:(e==null?void 0:e.headerSubtitle)??null,inputPlaceholder:(e==null?void 0:e.inputPlaceholder)??null,poweredByText:(e==null?void 0:e.poweredByText)??null,showCitations:(e==null?void 0:e.showCitations)??!0,showFeedback:(e==null?void 0:e.showFeedback)??!0},n=a.fontFamily==="custom"?(a.customFontName||"").trim():a.fontFamily;te(n);const I=n&&n!=="system"?`"${n.replace(/"/g,"")}", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`:'-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',$=a.fontSize==="lg"?"14px":a.fontSize==="sm"?"12px":"13px",s=(t==null?void 0:t.widgetPosition)==="bottom-left"?"left: 20px;":"right: 20px;",c=a.launcherSize==="lg"?68:a.launcherSize==="sm"?50:58,l=a.launcherShape==="pill"&&!x&&!!(a.launcherText||"").trim(),A=a.launcherShape==="rounded"?"18px":"999px",E=a.panelWidth==="wide"?"435px":a.panelWidth==="compact"?"355px":"390px",b=a.bubbleStyle==="pill"?"20px":a.bubbleStyle==="sharp"?"8px":"14px",u=a.headerStyle==="gradient"?`background-color: ${o}; background-image: linear-gradient(${a.gradientAngle}deg, ${o} 0%, ${a.accentColor} 100%);`:`background-color: ${o}; background-image: none;`,r=a.panelStyle==="dark",k=a.panelStyle==="glass",z=r?"#0f172a":k?"rgba(255,255,255,0.88)":"#ffffff",T=r?"rgba(148,163,184,0.22)":"#e2e8f0",S=r?"#0b1220":k?"rgba(248,250,252,0.72)":"#f8fafc",L=r?"rgba(148,163,184,0.16)":"rgba(15,23,42,0.08)",ne=a.chatWallpaper==="dots"?`background-color: ${S}; background-image: radial-gradient(${L} 1.2px, transparent 1.2px); background-size: 16px 16px;`:a.chatWallpaper==="mesh"?`background-color: ${S}; background-image: radial-gradient(circle at 12% 14%, ${o}1c 0%, transparent 48%), radial-gradient(circle at 88% 85%, ${a.accentColor}1c 0%, transparent 50%);`:a.chatWallpaper==="gradient"?`background-color: ${S}; background-image: linear-gradient(${a.gradientAngle}deg, ${o}14 0%, ${a.accentColor}14 100%);`:`background-color: ${S};`,R=r?"#1e293b":"#ffffff",U=r?"#f1f5f9":"#0f172a",J=r?"rgba(148,163,184,0.2)":"#e2e8f0",re=r?"#0f172a":k?"rgba(255,255,255,0.85)":"#ffffff",K=r?"#1e293b":"#f8fafc",G=r?"#f8fafc":"#0f172a",_=r?"rgba(148,163,184,0.28)":"#cbd5e1",ie=!x&&a.launcherAnimation!=="none"?`anim-${a.launcherAnimation}`:"",Q=c+32;d.innerHTML=`
+			</svg>`:`<svg width="${e}" height="${e}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>`}function re(a,e){if(a.mascotType==="custom"&&e)return`<img class="launcher-img" src="${x(e)}" alt="Chat mascot" />`;const t=a.launcherSize==="lg"?34:a.launcherSize==="sm"?24:28;return G(a.mascotType,t)}function ne(a,e){return e&&(a.mascotType==="custom"||a.mascotType==="icon")?`<img src="${x(e)}" alt="Logo" />`:a.mascotType!=="icon"&&a.mascotType!=="custom"?G(a.mascotType,26):x(((o==null?void 0:o.companyName)||"AI").slice(0,2).toUpperCase())}let J="";function ie(a){if(!a||a==="system")return;const e=a.replace(/[^a-zA-Z0-9 \-]/g,"").trim();if(!e||J===e)return;J=e;const t=`tx-gfont-${e.toLowerCase().replace(/\s+/g,"-")}`;if(document.getElementById(t))return;const s=document.createElement("link");s.id=t,s.rel="stylesheet",s.href=`https://fonts.googleapis.com/css2?family=${encodeURIComponent(e)}:wght@400;500;600;700&display=swap`,document.head.appendChild(s)}function S(){var ee,te;const a=(o==null?void 0:o.primaryColor)||"#2563eb",e=o==null?void 0:o.widgetDesign,t={mascotType:(e==null?void 0:e.mascotType)||(o!=null&&o.logoUrl?"custom":"icon"),launcherAnimation:(e==null?void 0:e.launcherAnimation)||"float",launcherShape:(e==null?void 0:e.launcherShape)||"circle",launcherSize:(e==null?void 0:e.launcherSize)||"md",launcherText:(e==null?void 0:e.launcherText)??null,greetingBadge:(e==null?void 0:e.greetingBadge)??null,panelStyle:(e==null?void 0:e.panelStyle)||"modern",headerStyle:(e==null?void 0:e.headerStyle)||"gradient",accentColor:(e==null?void 0:e.accentColor)||"#0ea5e9",borderRadius:(e==null?void 0:e.borderRadius)||18,showPoweredBy:(e==null?void 0:e.showPoweredBy)??!0,fontFamily:(e==null?void 0:e.fontFamily)||"system",customFontName:(e==null?void 0:e.customFontName)??null,fontSize:(e==null?void 0:e.fontSize)||"md",gradientAngle:(e==null?void 0:e.gradientAngle)||135,bubbleStyle:(e==null?void 0:e.bubbleStyle)||"rounded",chatWallpaper:(e==null?void 0:e.chatWallpaper)||"clean",panelWidth:(e==null?void 0:e.panelWidth)||"standard",headerSubtitle:(e==null?void 0:e.headerSubtitle)??null,inputPlaceholder:(e==null?void 0:e.inputPlaceholder)??null,poweredByText:(e==null?void 0:e.poweredByText)??null,showCitations:(e==null?void 0:e.showCitations)??!0,showFeedback:(e==null?void 0:e.showFeedback)??!0},s=t.fontFamily==="custom"?(t.customFontName||"").trim():t.fontFamily;ie(s);const y=s&&s!=="system"?`"${s.replace(/"/g,"")}", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`:'-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',m=t.fontSize==="lg"?"14px":t.fontSize==="sm"?"12px":"13px",d=(o==null?void 0:o.widgetPosition)==="bottom-left"?"left: 20px;":"right: 20px;",u=t.launcherSize==="lg"?68:t.launcherSize==="sm"?50:58,p=t.launcherShape==="pill"&&!v&&!!(t.launcherText||"").trim(),E=t.launcherShape==="rounded"?"18px":"999px",R=t.panelWidth==="wide"?"435px":t.panelWidth==="compact"?"355px":"390px",C=t.bubbleStyle==="pill"?"20px":t.bubbleStyle==="sharp"?"8px":"14px",g=t.headerStyle==="gradient"?`background-color: ${a}; background-image: linear-gradient(${t.gradientAngle}deg, ${a} 0%, ${t.accentColor} 100%);`:`background-color: ${a}; background-image: none;`,l=t.panelStyle==="dark",$=t.panelStyle==="glass",i=t.panelStyle==="whatsapp",n=t.panelStyle==="instagram",r=t.panelStyle==="imessage",_=!l,de=`url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64' fill='none'%3E%3Ccircle cx='14' cy='14' r='4' stroke='%238c8273' stroke-opacity='0.14' stroke-width='1.5'/%3E%3Cpath d='M44 10l5 5-5 5' stroke='%238c8273' stroke-opacity='0.14' stroke-width='1.5' stroke-linecap='round'/%3E%3Crect x='40' y='40' width='10' height='8' rx='3' stroke='%238c8273' stroke-opacity='0.14' stroke-width='1.5'/%3E%3Cpath d='M12 46c3-3 7-3 10 0' stroke='%238c8273' stroke-opacity='0.14' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E")`,V="linear-gradient(135deg, #5b51d8 0%, #833ab4 45%, #c13584 82%, #e1306c 100%)",ce=i?"#efeae2":n||r?"#ffffff":l?"#0f172a":$?"rgba(255,255,255,0.88)":"#ffffff",F=i?"rgba(0,0,0,0.1)":n?"#dbdbdb":r?"rgba(0,0,0,0.12)":l?"rgba(148,163,184,0.22)":"#e2e8f0",U=i?"#efeae2":n||r?"#ffffff":l?"#0b1220":$?"rgba(248,250,252,0.72)":"#f8fafc",pe=l?"rgba(148,163,184,0.16)":"rgba(15,23,42,0.08)",fe=i?`background-color: #efeae2; background-image: ${de}; background-size: 72px 72px;`:n||r?"background-color: #ffffff;":t.chatWallpaper==="dots"?`background-color: ${U}; background-image: radial-gradient(${pe} 1.2px, transparent 1.2px); background-size: 16px 16px;`:t.chatWallpaper==="mesh"?`background-color: ${U}; background-image: radial-gradient(circle at 12% 14%, ${a}1c 0%, transparent 48%), radial-gradient(circle at 88% 85%, ${t.accentColor}1c 0%, transparent 50%);`:t.chatWallpaper==="gradient"?`background-color: ${U}; background-image: linear-gradient(${t.gradientAngle}deg, ${a}14 0%, ${t.accentColor}14 100%);`:`background-color: ${U};`,be=i?"background: #075e54; color: #ffffff;":n?"background: #ffffff; color: #0f172a; border-bottom: 1px solid #efefef;":r?"background: rgba(245,245,247,0.92); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); color: #0f172a; border-bottom: 1px solid rgba(15,23,42,0.08);":`${g} color: #ffffff;`,ue=n||r?"#64748b":"rgba(255,255,255,0.88)",ge=n||r?"background: rgba(15,23,42,0.06); color: #0f172a;":"background: rgba(255,255,255,0.16); color: #ffffff;",xe=n||r?"background: rgba(15,23,42,0.12);":"background: rgba(255,255,255,0.28);",he=i?"background: #d9fdd3; color: #111b21; border-radius: 12px; border-top-right-radius: 2px; box-shadow: 0 1px 1.5px rgba(11,20,26,0.13);":n?`background: ${V}; color: #ffffff; border-radius: 22px; border-bottom-right-radius: 6px;`:r?"background: #007aff; color: #ffffff; border-radius: 18px; border-bottom-right-radius: 5px;":`${g} color: #ffffff; border-radius: ${C}; border-bottom-right-radius: 4px;`,me=i?"background: #ffffff; color: #111b21; border: none; border-radius: 12px; border-top-left-radius: 2px; box-shadow: 0 1px 1.5px rgba(11,20,26,0.13);":n?"background: #efefef; color: #0f172a; border: none; border-radius: 22px; border-bottom-left-radius: 6px;":r?"background: #e9e9eb; color: #000000; border: none; border-radius: 18px; border-bottom-left-radius: 5px;":`background: ${l?"#1e293b":"#ffffff"}; color: ${l?"#f1f5f9":"#0f172a"}; border: 1px solid ${l?"rgba(148,163,184,0.2)":"#e2e8f0"}; border-radius: ${C}; border-bottom-left-radius: 4px;`,P=l?"#1e293b":"#ffffff",Q=l?"#f1f5f9":"#0f172a",$e=l?"rgba(148,163,184,0.2)":"#e2e8f0",ye=i?"#f0f2f5":n||r?"#ffffff":l?"#0f172a":$?"rgba(255,255,255,0.85)":"#ffffff",X=i||n||r?"#ffffff":l?"#1e293b":"#f8fafc",Z=i||n||r||_?"#0f172a":"#f8fafc",L=i?"transparent":n?"#dbdbdb":r?"#c7c7cc":l?"rgba(148,163,184,0.28)":"#cbd5e1",ke=i?"background: #00a884; color: #ffffff;":n?`background: ${V}; color: #ffffff;`:r?"background: #007aff; color: #ffffff;":`${g} color: #ffffff;`,we=r?'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>':'<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>',ve='<svg width="14" height="10" viewBox="0 0 16 11" fill="none" style="display:inline-block;vertical-align:-1px;margin-left:3px;"><path d="M11.5 1.5L5.2 8.2L2.5 5.5" stroke="#53bdeb" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M14.5 1.5L8.2 8.2L6.8 6.8" stroke="#53bdeb" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',Se=h.reduce((c,z,oe)=>z.role==="visitor"?oe:c,-1),Ce=!v&&t.launcherAnimation!=="none"?`anim-${t.launcherAnimation}`:"",D=u+32;f.innerHTML=`
       <style>
-        :host { all: initial; font-family: ${I}; }
+        :host { all: initial; font-family: ${y}; }
         * { box-sizing: border-box; font-family: inherit; }
         @keyframes tx-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
-        @keyframes tx-pulse { 0% { box-shadow: 0 0 0 0 ${o}66, 0 10px 25px rgba(15,23,42,0.28); } 70% { box-shadow: 0 0 0 14px ${o}00, 0 10px 25px rgba(15,23,42,0.28); } 100% { box-shadow: 0 0 0 0 ${o}00, 0 10px 25px rgba(15,23,42,0.28); } }
+        @keyframes tx-pulse { 0% { box-shadow: 0 0 0 0 ${a}66, 0 10px 25px rgba(15,23,42,0.28); } 70% { box-shadow: 0 0 0 14px ${a}00, 0 10px 25px rgba(15,23,42,0.28); } 100% { box-shadow: 0 0 0 0 ${a}00, 0 10px 25px rgba(15,23,42,0.28); } }
         @keyframes tx-wiggle { 0%, 82%, 100% { transform: rotate(0deg); } 86% { transform: rotate(-9deg) scale(1.04); } 90% { transform: rotate(9deg) scale(1.04); } 94% { transform: rotate(-5deg); } }
         @keyframes tx-blink { 0%, 46%, 50%, 100% { transform: scaleY(1); } 48% { transform: scaleY(0.1); } }
         @keyframes tx-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
@@ -46,10 +47,10 @@
         .tx-bob { animation: tx-bob 2.2s ease-in-out infinite; }
         .tx-twinkle { transform-box: fill-box; transform-origin: center; animation: tx-twinkle 2.8s ease-in-out infinite; }
         .launcher {
-          position: fixed; bottom: 20px; ${s} z-index: 2147483000;
-          height: ${c}px; ${l?"padding: 0 18px 0 12px; gap: 9px; width: auto;":`width: ${c}px; padding: 0;`}
-          border-radius: ${A}; border: none;
-          ${u} color: #fff; cursor: pointer;
+          position: fixed; bottom: 20px; ${d} z-index: 2147483000;
+          height: ${u}px; ${p?"padding: 0 18px 0 12px; gap: 9px; width: auto;":`width: ${u}px; padding: 0;`}
+          border-radius: ${E}; border: none;
+          ${g} color: #fff; cursor: pointer;
           box-shadow: 0 10px 25px rgba(15,23,42,0.28);
           display: flex; align-items: center; justify-content: center;
           transition: transform 0.2s ease, box-shadow 0.2s ease;
@@ -59,12 +60,12 @@
         .launcher.anim-pulse { animation: tx-pulse 2.2s infinite; }
         .launcher.anim-wiggle { animation: tx-wiggle 4.2s ease-in-out infinite; }
         .launcher:hover { transform: translateY(-2px) scale(1.04); animation-play-state: paused; }
-        .launcher-img { width: ${l?`${c-16}px`:"100%"}; height: ${l?`${c-16}px`:"100%"}; object-fit: cover; border-radius: ${l?"999px":"0"}; }
-        .launcher-label { font-size: ${$}; font-weight: 700; white-space: nowrap; letter-spacing: -0.01em; }
+        .launcher-img { width: ${p?`${u-16}px`:"100%"}; height: ${p?`${u-16}px`:"100%"}; object-fit: cover; border-radius: ${p?"999px":"0"}; }
+        .launcher-label { font-size: ${m}; font-weight: 700; white-space: nowrap; letter-spacing: -0.01em; }
         .greeting-pill {
-          position: fixed; bottom: ${c+30}px; ${s} z-index: 2147482999;
-          background: ${r?"#1e293b":"#ffffff"}; color: ${r?"#f8fafc":"#0f172a"};
-          border: 1px solid ${T}; border-radius: 14px;
+          position: fixed; bottom: ${u+30}px; ${d} z-index: 2147482999;
+          background: ${l?"#1e293b":"#ffffff"}; color: ${l?"#f8fafc":"#0f172a"};
+          border: 1px solid ${F}; border-radius: 14px;
           padding: 9px 30px 9px 13px; font-size: 12.5px; font-weight: 500; max-width: 240px;
           box-shadow: 0 12px 28px rgba(15,23,42,0.16); line-height: 1.35;
         }
@@ -73,46 +74,65 @@
           color: #94a3b8; cursor: pointer; font-size: 12px; line-height: 1; padding: 2px 4px;
         }
         .panel {
-          position: fixed; bottom: ${Q}px; ${s} z-index: 2147483000;
-          width: min(${E}, calc(100vw - 24px)); height: min(580px, calc(100vh - ${Q+24}px));
-          background: ${z}; ${k?"backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);":""}
-          border: 1px solid ${T}; border-radius: ${a.borderRadius}px;
+          position: fixed; bottom: ${D}px; ${d} z-index: 2147483000;
+          width: min(${R}, calc(100vw - 24px)); height: min(580px, calc(100vh - ${D+24}px));
+          background: ${ce}; ${$?"backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);":""}
+          border: 1px solid ${F}; border-radius: ${t.borderRadius}px;
           box-shadow: 0 20px 50px rgba(15,23,42,0.24);
-          display: ${x?"flex":"none"}; flex-direction: column; overflow: hidden;
+          display: ${v?"flex":"none"}; flex-direction: column; overflow: hidden;
         }
         .header {
-          ${u} color: #fff; padding: 14px 16px;
+          ${be} padding: 13px 15px;
           display: flex; align-items: center; justify-content: space-between; gap: 10px;
         }
         .header-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+        .avatar-wrap {
+          ${n?"padding: 2px; background: linear-gradient(45deg, #f09433, #e6683c, #dc2743, #cc2366, #bc1888); border-radius: 50%; flex-shrink: 0;":"flex-shrink: 0;"}
+        }
         .avatar {
-          width: 38px; height: 38px; border-radius: 12px; background: rgba(255,255,255,0.2);
-          display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px; overflow: hidden; flex-shrink: 0;
+          width: 38px; height: 38px;
+          border-radius: ${i||n||r?"50%":"12px"};
+          background: ${n?"#f1f5f9":r?"#e5e7eb":"rgba(255,255,255,0.2)"};
+          color: ${n||r?"#0f172a":"#ffffff"};
+          ${n?"border: 2px solid #ffffff;":""}
+          display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px; overflow: hidden;
         }
         .avatar img { width: 100%; height: 100%; object-fit: cover; }
         .title { font-size: 14px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-        .subtitle { font-size: 11px; opacity: 0.9; display: flex; align-items: center; gap: 5px; }
-        .dot { width: 7px; height: 7px; border-radius: 50%; background: #4ade80; display: inline-block; }
+        .subtitle { font-size: 11px; color: ${ue}; display: flex; align-items: center; gap: 5px; }
+        .dot { width: 7px; height: 7px; border-radius: 50%; background: ${i?"#25d366":"#22c55e"}; display: inline-block; }
         .header-actions { display: flex; align-items: center; gap: 6px; }
         .icon-btn {
-          background: rgba(255,255,255,0.16); color: #fff; border: none; border-radius: 8px;
-          padding: 5px 8px; font-size: 11px; cursor: pointer; font-weight: 600;
+          ${ge} border: none; border-radius: ${i||n||r?"999px":"8px"};
+          padding: 5px 9px; font-size: 11px; cursor: pointer; font-weight: 600;
         }
-        .icon-btn:hover { background: rgba(255,255,255,0.28); }
+        .icon-btn:hover { ${xe} }
         .body {
-          flex: 1; overflow-y: auto; padding: 14px; ${ne}
-          display: flex; flex-direction: column; gap: 10px;
+          flex: 1; overflow-y: auto; padding: 14px; ${fe}
+          display: flex; flex-direction: column; gap: 8px;
         }
-        .msg-row { display: flex; flex-direction: column; max-width: 86%; }
+        .date-divider {
+          align-self: center; font-size: 10.5px; font-weight: 600;
+          color: ${i?"#54656f":"#8e8e93"};
+          background: ${i?"rgba(255,255,255,0.88)":"transparent"};
+          padding: ${i?"3px 10px":"2px 6px"}; border-radius: 8px;
+          ${i?"box-shadow: 0 1px 1px rgba(11,20,26,0.08);":""} margin-bottom: 2px;
+        }
+        .msg-row { display: flex; flex-direction: column; max-width: 85%; }
         .msg-row.visitor { align-self: flex-end; align-items: flex-end; }
         .msg-row.assistant, .msg-row.humanagent { align-self: flex-start; align-items: flex-start; }
         .bubble {
-          padding: 10px 13px; border-radius: ${b}; font-size: ${$}; line-height: 1.48; word-break: break-word;
+          padding: ${i?"7px 10px 6px":"10px 14px"}; font-size: ${m}; line-height: 1.48; word-break: break-word;
         }
-        .visitor .bubble { ${u} color: #fff; border-bottom-right-radius: 4px; }
-        .assistant .bubble, .humanagent .bubble {
-          background: ${R}; color: ${U}; border: 1px solid ${J}; border-bottom-left-radius: 4px;
+        .tx-li { display: flex; align-items: flex-start; gap: 6px; margin-top: 3px; }
+        .tx-bullet { font-weight: 700; opacity: 0.78; flex-shrink: 0; }
+        .wa-meta {
+          display: flex; align-items: center; justify-content: flex-end; gap: 2px;
+          font-size: 10px; color: #667781; margin-top: 3px; line-height: 1;
         }
+        .status-caption { font-size: 10px; color: #8e8e93; font-weight: 500; margin-top: 2px; padding: 0 4px; }
+        .visitor .bubble { ${he} }
+        .assistant .bubble, .humanagent .bubble { ${me} }
         .human-tag { font-size: 10px; font-weight: 700; color: #059669; margin-bottom: 3px; }
         .citations { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 5px; }
         .cite-chip {
@@ -122,86 +142,100 @@
         }
         .feedback-bar { display: flex; align-items: center; gap: 6px; margin-top: 4px; }
         .fb-btn {
-          background: ${R}; border: 1px solid ${J}; border-radius: 6px; padding: 2px 6px;
+          background: ${P}; border: 1px solid ${$e}; border-radius: 6px; padding: 2px 6px;
           font-size: 11px; cursor: pointer; color: #94a3b8;
         }
-        .fb-btn.active { border-color: ${o}; color: ${o}; background: #eff6ff; }
+        .fb-btn.active { border-color: ${a}; color: ${a}; background: #eff6ff; }
         .starters { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
         .starter-btn {
-          background: ${R}; border: 1px solid ${_}; border-radius: 999px; padding: 6px 11px;
-          font-size: 11.5px; color: ${U}; cursor: pointer; text-align: left;
+          background: ${P}; border: 1px solid ${L}; border-radius: 999px; padding: 6px 11px;
+          font-size: 11.5px; color: ${Q}; cursor: pointer; text-align: left;
         }
-        .starter-btn:hover { border-color: ${o}; color: ${o}; }
+        .starter-btn:hover { border-color: ${a}; color: ${a}; }
         .lead-card {
-          background: ${R}; border: 1px solid ${_}; border-radius: 12px; padding: 12px;
+          background: ${P}; border: 1px solid ${L}; border-radius: 12px; padding: 12px;
           display: flex; flex-direction: column; gap: 8px; margin-top: 4px;
         }
-        .lead-card h4 { margin: 0; font-size: 12px; color: ${U}; }
+        .lead-card h4 { margin: 0; font-size: 12px; color: ${Q}; }
         .lead-input {
-          width: 100%; padding: 8px 10px; border: 1px solid ${_}; border-radius: 8px; font-size: 12px; outline: none;
-          background: ${K}; color: ${G};
+          width: 100%; padding: 8px 10px; border: 1px solid ${L}; border-radius: 8px; font-size: 12px; outline: none;
+          background: ${X}; color: ${Z};
         }
         .lead-submit {
-          ${u} color: #fff; border: none; border-radius: 8px; padding: 8px; font-size: 12px; font-weight: 600; cursor: pointer;
+          ${ke} border: none; border-radius: 8px; padding: 8px; font-size: 12px; font-weight: 600; cursor: pointer;
         }
         .footer {
-          padding: 10px 12px; background: ${re}; border-top: 1px solid ${T};
-          display: flex; flex-direction: column; gap: 6px;
+          padding: ${i||n||r?"8px 12px":"10px 12px"}; background: ${ye};
+          border-top: 1px solid ${i?"rgba(0,0,0,0.06)":F};
+          display: flex; flex-direction: column; gap: 5px;
         }
-        .input-row { display: flex; gap: 8px; align-items: center; }
+        .input-row {
+          display: flex; gap: ${n||r?"6px":"8px"}; align-items: center;
+          ${n||r?`border: 1px solid ${L}; border-radius: 999px; padding: 4px 5px 4px 14px; background: #ffffff;`:""}
+        }
+        .input-row:focus-within { ${n||r?`border-color: ${r?"#007aff":"#a855f7"};`:""} }
         .chat-input {
-          flex: 1; padding: 10px 12px; border: 1px solid ${_}; border-radius: 12px;
-          font-size: ${$}; outline: none; color: ${G}; background: ${K};
+          flex: 1;
+          padding: ${n||r?"6px 4px":i?"9px 14px":"10px 12px"};
+          border: ${n||r?"none":`1px solid ${L}`};
+          border-radius: ${i?"999px":"12px"};
+          ${i?"box-shadow: 0 1px 2px rgba(0,0,0,0.06);":""}
+          font-size: ${m}; outline: none; color: ${Z}; background: ${n||r?"transparent":X};
+          min-width: 0;
         }
-        .chat-input:focus { border-color: ${o}; }
+        .chat-input:focus { ${!n&&!r&&!i?`border-color: ${a};`:""} }
         .send-btn {
-          ${u} color: #fff; border: none; border-radius: 12px;
-          padding: 10px 14px; font-size: ${$}; font-weight: 600; cursor: pointer;
+          ${n?"background: transparent; color: #0095f6; padding: 6px 10px; font-weight: 700;":r?"background: #007aff; color: #ffffff; width: 30px; height: 30px; padding: 0; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;":i?"background: #00a884; color: #ffffff; width: 38px; height: 38px; padding: 0; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; box-shadow: 0 2px 6px rgba(0,168,132,0.28);":`${g} color: #fff; border-radius: 12px; padding: 10px 14px; font-weight: 600;`}
+          border: none; font-size: ${m}; cursor: pointer; flex-shrink: 0;
         }
         .send-btn:disabled { opacity: 0.55; cursor: not-allowed; }
         .powered { font-size: 10px; color: #94a3b8; display: flex; justify-content: space-between; align-items: center; }
         .wa-link { color: #16a34a; text-decoration: none; font-weight: 600; }
       </style>
 
-      ${!x&&!j&&a.greetingBadge?`<div class="greeting-pill">${p(a.greetingBadge)}<button class="greeting-close" id="badge-close-btn" aria-label="Dismiss">×</button></div>`:""}
+      ${!v&&!H&&t.greetingBadge?`<div class="greeting-pill">${x(t.greetingBadge)}<button class="greeting-close" id="badge-close-btn" aria-label="Dismiss">×</button></div>`:""}
 
-      <button class="launcher ${ie}" id="launcher-btn" aria-label="Open support chat">
-        ${x?'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 6 6 18M6 6l12 12"/></svg>':`${D(a,t==null?void 0:t.logoUrl)}${l?`<span class="launcher-label">${p(a.launcherText||"")}</span>`:""}`}
+      <button class="launcher ${Ce}" id="launcher-btn" aria-label="Open support chat">
+        ${v?'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 6 6 18M6 6l12 12"/></svg>':`${re(t,o==null?void 0:o.logoUrl)}${p?`<span class="launcher-label">${x(t.launcherText||"")}</span>`:""}`}
       </button>
 
       <div class="panel" role="dialog" aria-label="Customer support chat">
         <div class="header">
           <div class="header-left">
-            <div class="avatar">
-              ${ee(a,t==null?void 0:t.logoUrl)}
+            <div class="avatar-wrap">
+              <div class="avatar">
+                ${ne(t,o==null?void 0:o.logoUrl)}
+              </div>
             </div>
             <div style="min-width:0">
-              <div class="title">${p((t==null?void 0:t.botName)||"Support Assistant")}</div>
-              <div class="subtitle"><span class="dot"></span> ${p(a.headerSubtitle||(t==null?void 0:t.companyName)||"Online")}</div>
+              <div class="title">${x((o==null?void 0:o.botName)||"Support Assistant")}</div>
+              <div class="subtitle"><span class="dot"></span> ${x(t.headerSubtitle||(i?"online":n?"Active now":r?"iMessage • Online":(o==null?void 0:o.companyName)||"Online"))}</div>
             </div>
           </div>
           <div class="header-actions">
-            ${t!=null&&t.enableLeadCapture?'<button class="icon-btn" id="lead-toggle-btn">Contact Team</button>':""}
+            ${o!=null&&o.enableLeadCapture?'<button class="icon-btn" id="lead-toggle-btn">Contact Team</button>':""}
             <button class="icon-btn" id="close-btn">✕</button>
           </div>
         </div>
 
         <div class="body" id="messages-box">
-          ${m.map((f,X)=>{const le=(t==null?void 0:t.supportRtlAuto)&&Z.test(f.content)?'dir="rtl"':"",se=a.showCitations&&f.citations&&f.citations.length>0?`<div class="citations">${f.citations.map(F=>F.url?`<a class="cite-chip" href="${p(F.url)}" target="_blank" rel="noopener noreferrer">${p(F.title)}</a>`:`<span class="cite-chip">${p(F.title)}</span>`).join("")}</div>`:"",de=a.showFeedback&&f.role==="assistant"&&f.id?`<div class="feedback-bar">
-                    <button class="fb-btn ${f.feedback==="ThumbsUp"?"active":""}" data-fb-idx="${X}" data-val="true">👍</button>
-                    <button class="fb-btn ${f.feedback==="ThumbsDown"?"active":""}" data-fb-idx="${X}" data-val="false">👎</button>
-                  </div>`:"";return`<div class="msg-row ${f.role}" ${le}>
-                ${f.role==="humanagent"?'<div class="human-tag">Support Agent</div>':""}
-                <div class="bubble">${f.content?O(f.content):"<em>Thinking...</em>"}</div>
-                ${se}
-                ${de}
+          ${i||r||n?`<div class="date-divider">${i?"TODAY":`Today ${q((ee=h[0])==null?void 0:ee.createdAt)}`}</div>`:""}
+          ${h.map((c,z)=>{const Be=(o==null?void 0:o.supportRtlAuto)&&ae.test(c.content)?'dir="rtl"':"",Ae=t.showCitations&&c.citations&&c.citations.length>0?`<div class="citations">${c.citations.map(j=>j.url?`<a class="cite-chip" href="${x(j.url)}" target="_blank" rel="noopener noreferrer">${x(j.title)}</a>`:`<span class="cite-chip">${x(j.title)}</span>`).join("")}</div>`:"",Ie=t.showFeedback&&c.role==="assistant"&&c.id?`<div class="feedback-bar">
+                    <button class="fb-btn ${c.feedback==="ThumbsUp"?"active":""}" data-fb-idx="${z}" data-val="true">👍</button>
+                    <button class="fb-btn ${c.feedback==="ThumbsDown"?"active":""}" data-fb-idx="${z}" data-val="false">👎</button>
+                  </div>`:"",Te=i?`<div class="wa-meta"><span>${q(c.createdAt)}</span>${c.role==="visitor"?ve:""}</div>`:"",Ee=c.role==="visitor"&&z===Se?r?'<div class="status-caption">Delivered</div>':n&&z<h.length-1?'<div class="status-caption">Seen</div>':"":"";return`<div class="msg-row ${c.role}" ${Be}>
+                ${c.role==="humanagent"?'<div class="human-tag">Support Agent</div>':""}
+                <div class="bubble"><div class="bubble-text">${c.content?Y(c.content):"<em>Thinking...</em>"}</div>${Te}</div>
+                ${Ee}
+                ${Ae}
+                ${Ie}
               </div>`}).join("")}
 
-          ${m.length<=1&&(((V=t==null?void 0:t.starterQuestions)==null?void 0:V.length)||0)>0?`<div class="starters">${t.starterQuestions.map(f=>`<button class="starter-btn" data-starter="${p(f)}">${p(f)}</button>`).join("")}</div>`:""}
+          ${h.length<=1&&(((te=o==null?void 0:o.starterQuestions)==null?void 0:te.length)||0)>0?`<div class="starters">${o.starterQuestions.map(c=>`<button class="starter-btn" data-starter="${x(c)}">${x(c)}</button>`).join("")}</div>`:""}
 
-          ${v?`
+          ${A?`
             <form class="lead-card" id="lead-form">
-              <h4>Connect with ${p((t==null?void 0:t.companyName)||"our team")}</h4>
+              <h4>Connect with ${x((o==null?void 0:o.companyName)||"our team")}</h4>
               <input class="lead-input" id="lead-name" placeholder="Your name *" required />
               <input class="lead-input" id="lead-phone" placeholder="Phone / WhatsApp" />
               <input class="lead-input" id="lead-email" type="email" placeholder="Email address" />
@@ -213,17 +247,17 @@
 
         <form class="footer" id="chat-form">
           <div class="input-row">
-            <input class="chat-input" id="chat-input" placeholder="${p(a.inputPlaceholder||"Ask a question...")}" ${C?"disabled":""} autocomplete="off" />
-            <button class="send-btn" type="submit" ${C?"disabled":""}>Send</button>
+            <input class="chat-input" id="chat-input" placeholder="${x(t.inputPlaceholder||(r?"iMessage":n?"Message...":i?"Message":"Ask a question..."))}" ${T?"disabled":""} autocomplete="off" />
+            <button class="send-btn" type="submit" aria-label="Send message" ${T?"disabled":""}>${i||r?we:"Send"}</button>
           </div>
-          ${a.showPoweredBy||t!=null&&t.whatsAppNumber?`
+          ${t.showPoweredBy||o!=null&&o.whatsAppNumber?`
             <div class="powered">
-              <span>${a.showPoweredBy?p(a.poweredByText||"AI Support Assistant"):""}</span>
-              ${t!=null&&t.whatsAppNumber?`<a class="wa-link" href="https://wa.me/${p(t.whatsAppNumber.replace(/[^0-9]/g,""))}" target="_blank" rel="noopener noreferrer">WhatsApp Support ↗</a>`:""}
+              <span>${t.showPoweredBy?x(t.poweredByText||"AI Support Assistant"):""}</span>
+              ${o!=null&&o.whatsAppNumber?`<a class="wa-link" href="https://wa.me/${x(o.whatsAppNumber.replace(/[^0-9]/g,""))}" target="_blank" rel="noopener noreferrer">WhatsApp Support ↗</a>`:""}
             </div>
           `:""}
         </form>
       </div>
-    `,ae();const M=d.getElementById("messages-box");M&&(M.scrollTop=M.scrollHeight)}function ae(){var o,e,a,n,I,$;(o=d.getElementById("badge-close-btn"))==null||o.addEventListener("click",i=>{i.stopPropagation(),j=!0,y()}),(e=d.getElementById("launcher-btn"))==null||e.addEventListener("click",()=>{var i;x=!x,y(),x&&((i=d.getElementById("chat-input"))==null||i.focus())}),(a=d.getElementById("close-btn"))==null||a.addEventListener("click",()=>{x=!1,y()}),(n=d.getElementById("lead-toggle-btn"))==null||n.addEventListener("click",()=>{v=!v,y()}),d.querySelectorAll("[data-starter]").forEach(i=>{i.addEventListener("click",()=>{const s=i.getAttribute("data-starter")||"";s&&q(s)})}),d.querySelectorAll("[data-fb-idx]").forEach(i=>{i.addEventListener("click",async()=>{const s=Number(i.getAttribute("data-fb-idx")),c=i.getAttribute("data-val")==="true",l=m[s];l!=null&&l.id&&(l.feedback=c?"ThumbsUp":"ThumbsDown",!c&&(t!=null&&t.enableLeadCapture)&&(v=!0),y(),await fetch(`${h}/api/widget/${encodeURIComponent(w)}/feedback`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({messageId:l.id,isHelpful:c})}).catch(()=>{}))})}),(I=d.getElementById("chat-form"))==null||I.addEventListener("submit",i=>{var l;i.preventDefault();const s=d.getElementById("chat-input"),c=((l=s==null?void 0:s.value)==null?void 0:l.trim())||"";!c||C||(s&&(s.value=""),q(c))}),($=d.getElementById("lead-form"))==null||$.addEventListener("submit",async i=>{var b,u,r,k,z,T,S,L;i.preventDefault();const s=(u=(b=d.getElementById("lead-name"))==null?void 0:b.value)==null?void 0:u.trim(),c=(k=(r=d.getElementById("lead-phone"))==null?void 0:r.value)==null?void 0:k.trim(),l=(T=(z=d.getElementById("lead-email"))==null?void 0:z.value)==null?void 0:T.trim(),A=(L=(S=d.getElementById("lead-note"))==null?void 0:S.value)==null?void 0:L.trim();if(!s||!c&&!l)return;(await fetch(`${h}/api/widget/${encodeURIComponent(w)}/lead`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({conversationId:N,visitorSessionId:B,name:s,email:l||null,phone:c||null,requirement:A||null,sourcePageUrl:window.location.href})})).ok&&(v=!1,m.push({role:"assistant",content:"Thank you! Our support team has received your details and will reach out shortly."}),y())})}async function q(o){var a;if(C)return;C=!0,m.push({role:"visitor",content:o});const e={role:"assistant",content:"",citations:[],feedback:"None"};m.push(e),y();try{const n=await fetch(`${h}/api/widget/${encodeURIComponent(w)}/chat`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({visitorSessionId:B,message:o,sourcePageUrl:window.location.href})});if(!n.ok||!n.body){e.content=t!=null&&t.enableLeadCapture?"Sorry, I could not connect right now. Please leave your details below.":"Sorry, support chat is temporarily unavailable.",v=!!(t!=null&&t.enableLeadCapture);return}const I=n.body.getReader(),$=new TextDecoder;let i="";for(;;){const{value:s,done:c}=await I.read();if(c)break;i+=$.decode(s,{stream:!0});const l=i.split(`
+    `,se();const N=f.getElementById("messages-box");N&&(N.scrollTop=N.scrollHeight)}function se(){var a,e,t,s,y,m;(a=f.getElementById("badge-close-btn"))==null||a.addEventListener("click",b=>{b.stopPropagation(),H=!0,S()}),(e=f.getElementById("launcher-btn"))==null||e.addEventListener("click",()=>{var b;v=!v,S(),v&&((b=f.getElementById("chat-input"))==null||b.focus())}),(t=f.getElementById("close-btn"))==null||t.addEventListener("click",()=>{v=!1,S()}),(s=f.getElementById("lead-toggle-btn"))==null||s.addEventListener("click",()=>{A=!A,S()}),f.querySelectorAll("[data-starter]").forEach(b=>{b.addEventListener("click",()=>{const d=b.getAttribute("data-starter")||"";d&&K(d)})}),f.querySelectorAll("[data-fb-idx]").forEach(b=>{b.addEventListener("click",async()=>{const d=Number(b.getAttribute("data-fb-idx")),u=b.getAttribute("data-val")==="true",p=h[d];p!=null&&p.id&&(p.feedback=u?"ThumbsUp":"ThumbsDown",!u&&(o!=null&&o.enableLeadCapture)&&(A=!0),S(),await fetch(`${w}/api/widget/${encodeURIComponent(B)}/feedback`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({messageId:p.id,isHelpful:u})}).catch(()=>{}))})}),(y=f.getElementById("chat-form"))==null||y.addEventListener("submit",b=>{var p;b.preventDefault();const d=f.getElementById("chat-input"),u=((p=d==null?void 0:d.value)==null?void 0:p.trim())||"";!u||T||(d&&(d.value=""),K(u))}),(m=f.getElementById("lead-form"))==null||m.addEventListener("submit",async b=>{var C,g,l,$,i,n,r,_;b.preventDefault();const d=(g=(C=f.getElementById("lead-name"))==null?void 0:C.value)==null?void 0:g.trim(),u=($=(l=f.getElementById("lead-phone"))==null?void 0:l.value)==null?void 0:$.trim(),p=(n=(i=f.getElementById("lead-email"))==null?void 0:i.value)==null?void 0:n.trim(),E=(_=(r=f.getElementById("lead-note"))==null?void 0:r.value)==null?void 0:_.trim();if(!d||!u&&!p)return;(await fetch(`${w}/api/widget/${encodeURIComponent(B)}/lead`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({conversationId:W,visitorSessionId:I,name:d,email:p||null,phone:u||null,requirement:E||null,sourcePageUrl:window.location.href})})).ok&&(A=!1,h.push({role:"assistant",content:"Thank you! Our support team has received your details and will reach out shortly."}),S())})}async function K(a){var s;if(T)return;T=!0;const e=new Date().toISOString();h.push({role:"visitor",content:a,createdAt:e});const t={role:"assistant",content:"",citations:[],feedback:"None",createdAt:e};h.push(t),S();try{const y=await fetch(`${w}/api/widget/${encodeURIComponent(B)}/chat`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({visitorSessionId:I,message:a,sourcePageUrl:window.location.href})});if(!y.ok||!y.body){t.content=o!=null&&o.enableLeadCapture?"Sorry, I could not connect right now. Please leave your details below.":"Sorry, support chat is temporarily unavailable.",A=!!(o!=null&&o.enableLeadCapture);return}const m=y.body.getReader(),b=new TextDecoder;let d="";for(;;){const{value:u,done:p}=await m.read();if(p)break;d+=b.decode(u,{stream:!0});const E=d.split(`
 
-`);i=l.pop()||"";for(const A of l){const E=A.trim();if(E.startsWith("data:"))try{const b=JSON.parse(E.slice(5).trim());if(b.conversationId&&(N=b.conversationId),b.eventType==="token"&&b.token){e.content+=b.token;const u=d.getElementById("messages-box"),r=u==null?void 0:u.querySelectorAll(".assistant .bubble");r&&r.length>0&&(r[r.length-1].innerHTML=O(e.content),u&&(u.scrollTop=u.scrollHeight))}else b.eventType==="done"&&(e.id=b.messageId,e.citations=b.citations||[],b.suggestLeadCapture&&(v=!0))}catch{}}}}catch{e.content="Connection error. Please try again."}finally{C=!1,y(),(a=d.getElementById("chat-input"))==null||a.focus()}}async function oe(){try{const o=await fetch(`${h}/api/widget/${encodeURIComponent(w)}/config`);if(!o.ok)return;t=await o.json();const e=await fetch(`${h}/api/widget/${encodeURIComponent(w)}/history/${encodeURIComponent(B)}`);if(e.ok){const a=await e.json();Array.isArray(a)&&a.length>0&&(m=a.map(n=>({id:n.id,role:String(n.role||"assistant").toLowerCase(),content:n.content,citations:n.citations||[],feedback:n.feedback||"None"})))}m.length===0&&(t!=null&&t.welcomeMessage)&&m.push({role:"assistant",content:t.welcomeMessage}),y()}catch(o){console.warn("[TexasAI Widget] Failed to initialize:",o)}}oe()})()})();
+`);d=E.pop()||"";for(const R of E){const C=R.trim();if(C.startsWith("data:"))try{const g=JSON.parse(C.slice(5).trim());if(g.conversationId&&(W=g.conversationId),g.eventType==="token"&&g.token){t.content+=g.token;const l=f.getElementById("messages-box"),$=l==null?void 0:l.querySelectorAll(".assistant .bubble-text");$&&$.length>0&&($[$.length-1].innerHTML=Y(t.content),l&&(l.scrollTop=l.scrollHeight))}else g.eventType==="done"&&(t.id=g.messageId,t.citations=g.citations||[],g.suggestLeadCapture&&(A=!0))}catch{}}}}catch{t.content="Connection error. Please try again."}finally{T=!1,S(),(s=f.getElementById("chat-input"))==null||s.focus()}}async function le(){try{const a=await fetch(`${w}/api/widget/${encodeURIComponent(B)}/config`);if(!a.ok)return;o=await a.json();const e=await fetch(`${w}/api/widget/${encodeURIComponent(B)}/history/${encodeURIComponent(I)}`);if(e.ok){const t=await e.json();Array.isArray(t)&&t.length>0&&(h=t.map(s=>({id:s.id,role:String(s.role||"assistant").toLowerCase(),content:s.content,citations:s.citations||[],feedback:s.feedback||"None",createdAt:s.createdAtUtc})))}h.length===0&&(o!=null&&o.welcomeMessage)&&h.push({role:"assistant",content:o.welcomeMessage,createdAt:new Date().toISOString()}),S()}catch(a){console.warn("[TexasAI Widget] Failed to initialize:",a)}}le()})()})();

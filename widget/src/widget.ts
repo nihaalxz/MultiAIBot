@@ -12,7 +12,7 @@
 		launcherSize: 'sm' | 'md' | 'lg';
 		launcherText?: string | null;
 		greetingBadge?: string | null;
-		panelStyle: 'modern' | 'dark' | 'glass';
+		panelStyle: 'modern' | 'dark' | 'glass' | 'whatsapp' | 'instagram' | 'imessage';
 		headerStyle: 'solid' | 'gradient';
 		accentColor: string;
 		borderRadius: number;
@@ -53,6 +53,7 @@
 		citations?: Citation[];
 		feedback?: 'ThumbsUp' | 'ThumbsDown' | 'None';
 		suggestLead?: boolean;
+		createdAt?: string;
 	}
 
 	const currentScript = document.currentScript as HTMLScriptElement | null;
@@ -93,6 +94,7 @@
 
 	const host = document.createElement('div');
 	host.id = 'texas-ai-chatbot-root';
+	host.style.cssText = 'display:block!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important;transform:none!important;';
 	document.body.appendChild(host);
 	const shadow = host.attachShadow({ mode: 'open' });
 
@@ -114,7 +116,27 @@
 			/(https?:\/\/[^\s<]+)/g,
 			'<a href="$1" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline;">$1</a>'
 		);
-		return html.replace(/\n/g, '<br>');
+		const lines = html.split('\n');
+		const rendered: string[] = [];
+		for (const line of lines) {
+			const bulletMatch = line.match(/^\s*(?:\*|-|•)\s+(.+)$/);
+			if (bulletMatch) {
+				rendered.push(`<div class="tx-li"><span class="tx-bullet">•</span><span>${bulletMatch[1]}</span></div>`);
+			} else {
+				rendered.push(line);
+			}
+		}
+		return rendered.join('<br>').replace(/<\/div><br><div class="tx-li">/g, '</div><div class="tx-li">').replace(/<\/div><br>/g, '</div>');
+	}
+
+	function formatMsgTime(iso?: string): string {
+		try {
+			const d = iso ? new Date(iso) : new Date();
+			if (Number.isNaN(d.getTime())) return '';
+			return d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+		} catch {
+			return '';
+		}
 	}
 
 	function getMascotSvg(type: string, size: number): string {
@@ -253,26 +275,84 @@
 
 		const isDark = design.panelStyle === 'dark';
 		const isGlass = design.panelStyle === 'glass';
-		const panelBg = isDark ? '#0f172a' : isGlass ? 'rgba(255,255,255,0.88)' : '#ffffff';
-		const panelBorder = isDark ? 'rgba(148,163,184,0.22)' : '#e2e8f0';
-		const bodyBase = isDark ? '#0b1220' : isGlass ? 'rgba(248,250,252,0.72)' : '#f8fafc';
+		const isWa = design.panelStyle === 'whatsapp';
+		const isIg = design.panelStyle === 'instagram';
+		const isIm = design.panelStyle === 'imessage';
+		const isLightSkin = !isDark;
+
+		const waDoodleSvg = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64' fill='none'%3E%3Ccircle cx='14' cy='14' r='4' stroke='%238c8273' stroke-opacity='0.14' stroke-width='1.5'/%3E%3Cpath d='M44 10l5 5-5 5' stroke='%238c8273' stroke-opacity='0.14' stroke-width='1.5' stroke-linecap='round'/%3E%3Crect x='40' y='40' width='10' height='8' rx='3' stroke='%238c8273' stroke-opacity='0.14' stroke-width='1.5'/%3E%3Cpath d='M12 46c3-3 7-3 10 0' stroke='%238c8273' stroke-opacity='0.14' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E")`;
+		const igGradient = 'linear-gradient(135deg, #5b51d8 0%, #833ab4 45%, #c13584 82%, #e1306c 100%)';
+
+		const panelBg = isWa ? '#efeae2' : (isIg || isIm) ? '#ffffff' : isDark ? '#0f172a' : isGlass ? 'rgba(255,255,255,0.88)' : '#ffffff';
+		const panelBorder = isWa ? 'rgba(0,0,0,0.1)' : isIg ? '#dbdbdb' : isIm ? 'rgba(0,0,0,0.12)' : isDark ? 'rgba(148,163,184,0.22)' : '#e2e8f0';
+		const bodyBase = isWa ? '#efeae2' : (isIg || isIm) ? '#ffffff' : isDark ? '#0b1220' : isGlass ? 'rgba(248,250,252,0.72)' : '#f8fafc';
 		const dotColor = isDark ? 'rgba(148,163,184,0.16)' : 'rgba(15,23,42,0.08)';
-		const bodyWallpaperCss = design.chatWallpaper === 'dots'
-			? `background-color: ${bodyBase}; background-image: radial-gradient(${dotColor} 1.2px, transparent 1.2px); background-size: 16px 16px;`
-			: design.chatWallpaper === 'mesh'
-				? `background-color: ${bodyBase}; background-image: radial-gradient(circle at 12% 14%, ${primary}1c 0%, transparent 48%), radial-gradient(circle at 88% 85%, ${design.accentColor}1c 0%, transparent 50%);`
-				: design.chatWallpaper === 'gradient'
-					? `background-color: ${bodyBase}; background-image: linear-gradient(${design.gradientAngle}deg, ${primary}14 0%, ${design.accentColor}14 100%);`
-					: `background-color: ${bodyBase};`;
+		const bodyWallpaperCss = isWa
+			? `background-color: #efeae2; background-image: ${waDoodleSvg}; background-size: 72px 72px;`
+			: (isIg || isIm)
+				? 'background-color: #ffffff;'
+				: design.chatWallpaper === 'dots'
+					? `background-color: ${bodyBase}; background-image: radial-gradient(${dotColor} 1.2px, transparent 1.2px); background-size: 16px 16px;`
+					: design.chatWallpaper === 'mesh'
+						? `background-color: ${bodyBase}; background-image: radial-gradient(circle at 12% 14%, ${primary}1c 0%, transparent 48%), radial-gradient(circle at 88% 85%, ${design.accentColor}1c 0%, transparent 50%);`
+						: design.chatWallpaper === 'gradient'
+							? `background-color: ${bodyBase}; background-image: linear-gradient(${design.gradientAngle}deg, ${primary}14 0%, ${design.accentColor}14 100%);`
+							: `background-color: ${bodyBase};`;
+
+		const headerStyleCss = isWa
+			? 'background: #075e54; color: #ffffff;'
+			: isIg
+				? 'background: #ffffff; color: #0f172a; border-bottom: 1px solid #efefef;'
+				: isIm
+					? 'background: rgba(245,245,247,0.92); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); color: #0f172a; border-bottom: 1px solid rgba(15,23,42,0.08);'
+					: `${fillBg} color: #ffffff;`;
+
+		const headerSubColor = (isIg || isIm) ? '#64748b' : 'rgba(255,255,255,0.88)';
+		const headerActionCss = (isIg || isIm)
+			? 'background: rgba(15,23,42,0.06); color: #0f172a;'
+			: 'background: rgba(255,255,255,0.16); color: #ffffff;';
+		const headerActionHoverCss = (isIg || isIm)
+			? 'background: rgba(15,23,42,0.12);'
+			: 'background: rgba(255,255,255,0.28);';
+
+		const visitorBubbleCss = isWa
+			? 'background: #d9fdd3; color: #111b21; border-radius: 12px; border-top-right-radius: 2px; box-shadow: 0 1px 1.5px rgba(11,20,26,0.13);'
+			: isIg
+				? `background: ${igGradient}; color: #ffffff; border-radius: 22px; border-bottom-right-radius: 6px;`
+				: isIm
+					? 'background: #007aff; color: #ffffff; border-radius: 18px; border-bottom-right-radius: 5px;'
+					: `${fillBg} color: #ffffff; border-radius: ${bubbleRadius}; border-bottom-right-radius: 4px;`;
+
+		const botBubbleCss = isWa
+			? 'background: #ffffff; color: #111b21; border: none; border-radius: 12px; border-top-left-radius: 2px; box-shadow: 0 1px 1.5px rgba(11,20,26,0.13);'
+			: isIg
+				? 'background: #efefef; color: #0f172a; border: none; border-radius: 22px; border-bottom-left-radius: 6px;'
+				: isIm
+					? 'background: #e9e9eb; color: #000000; border: none; border-radius: 18px; border-bottom-left-radius: 5px;'
+					: `background: ${isDark ? '#1e293b' : '#ffffff'}; color: ${isDark ? '#f1f5f9' : '#0f172a'}; border: 1px solid ${isDark ? 'rgba(148,163,184,0.2)' : '#e2e8f0'}; border-radius: ${bubbleRadius}; border-bottom-left-radius: 4px;`;
 
 		const botBubbleBg = isDark ? '#1e293b' : '#ffffff';
 		const botBubbleText = isDark ? '#f1f5f9' : '#0f172a';
 		const botBubbleBorder = isDark ? 'rgba(148,163,184,0.2)' : '#e2e8f0';
-		const footerBg = isDark ? '#0f172a' : isGlass ? 'rgba(255,255,255,0.85)' : '#ffffff';
-		const inputBg = isDark ? '#1e293b' : '#f8fafc';
-		const inputText = isDark ? '#f8fafc' : '#0f172a';
-		const inputBorder = isDark ? 'rgba(148,163,184,0.28)' : '#cbd5e1';
+		const footerBg = isWa ? '#f0f2f5' : (isIg || isIm) ? '#ffffff' : isDark ? '#0f172a' : isGlass ? 'rgba(255,255,255,0.85)' : '#ffffff';
+		const inputBg = (isWa || isIg || isIm) ? '#ffffff' : isDark ? '#1e293b' : '#f8fafc';
+		const inputText = (isWa || isIg || isIm || isLightSkin) ? '#0f172a' : '#f8fafc';
+		const inputBorder = isWa ? 'transparent' : isIg ? '#dbdbdb' : isIm ? '#c7c7cc' : isDark ? 'rgba(148,163,184,0.28)' : '#cbd5e1';
+		const accentBtnCss = isWa
+			? 'background: #00a884; color: #ffffff;'
+			: isIg
+				? `background: ${igGradient}; color: #ffffff;`
+				: isIm
+					? 'background: #007aff; color: #ffffff;'
+					: `${fillBg} color: #ffffff;`;
 
+		const sendSvg = isIm
+			? '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>'
+			: '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>';
+
+		const doubleCheckSvg = '<svg width="14" height="10" viewBox="0 0 16 11" fill="none" style="display:inline-block;vertical-align:-1px;margin-left:3px;"><path d="M11.5 1.5L5.2 8.2L2.5 5.5" stroke="#53bdeb" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M14.5 1.5L8.2 8.2L6.8 6.8" stroke="#53bdeb" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+		const lastVisitorIdx = messages.reduce((acc, msg, i) => (msg.role === 'visitor' ? i : acc), -1);
 		const animClass = !isOpen && design.launcherAnimation !== 'none' ? `anim-${design.launcherAnimation}` : '';
 		const panelBottom = sizePx + 32;
 
@@ -325,38 +405,57 @@
           display: ${isOpen ? 'flex' : 'none'}; flex-direction: column; overflow: hidden;
         }
         .header {
-          ${fillBg} color: #fff; padding: 14px 16px;
+          ${headerStyleCss} padding: 13px 15px;
           display: flex; align-items: center; justify-content: space-between; gap: 10px;
         }
         .header-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+        .avatar-wrap {
+          ${isIg ? 'padding: 2px; background: linear-gradient(45deg, #f09433, #e6683c, #dc2743, #cc2366, #bc1888); border-radius: 50%; flex-shrink: 0;' : 'flex-shrink: 0;'}
+        }
         .avatar {
-          width: 38px; height: 38px; border-radius: 12px; background: rgba(255,255,255,0.2);
-          display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px; overflow: hidden; flex-shrink: 0;
+          width: 38px; height: 38px;
+          border-radius: ${(isWa || isIg || isIm) ? '50%' : '12px'};
+          background: ${isIg ? '#f1f5f9' : isIm ? '#e5e7eb' : 'rgba(255,255,255,0.2)'};
+          color: ${(isIg || isIm) ? '#0f172a' : '#ffffff'};
+          ${isIg ? 'border: 2px solid #ffffff;' : ''}
+          display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px; overflow: hidden;
         }
         .avatar img { width: 100%; height: 100%; object-fit: cover; }
         .title { font-size: 14px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-        .subtitle { font-size: 11px; opacity: 0.9; display: flex; align-items: center; gap: 5px; }
-        .dot { width: 7px; height: 7px; border-radius: 50%; background: #4ade80; display: inline-block; }
+        .subtitle { font-size: 11px; color: ${headerSubColor}; display: flex; align-items: center; gap: 5px; }
+        .dot { width: 7px; height: 7px; border-radius: 50%; background: ${isWa ? '#25d366' : '#22c55e'}; display: inline-block; }
         .header-actions { display: flex; align-items: center; gap: 6px; }
         .icon-btn {
-          background: rgba(255,255,255,0.16); color: #fff; border: none; border-radius: 8px;
-          padding: 5px 8px; font-size: 11px; cursor: pointer; font-weight: 600;
+          ${headerActionCss} border: none; border-radius: ${(isWa || isIg || isIm) ? '999px' : '8px'};
+          padding: 5px 9px; font-size: 11px; cursor: pointer; font-weight: 600;
         }
-        .icon-btn:hover { background: rgba(255,255,255,0.28); }
+        .icon-btn:hover { ${headerActionHoverCss} }
         .body {
           flex: 1; overflow-y: auto; padding: 14px; ${bodyWallpaperCss}
-          display: flex; flex-direction: column; gap: 10px;
+          display: flex; flex-direction: column; gap: 8px;
         }
-        .msg-row { display: flex; flex-direction: column; max-width: 86%; }
+        .date-divider {
+          align-self: center; font-size: 10.5px; font-weight: 600;
+          color: ${isWa ? '#54656f' : '#8e8e93'};
+          background: ${isWa ? 'rgba(255,255,255,0.88)' : 'transparent'};
+          padding: ${isWa ? '3px 10px' : '2px 6px'}; border-radius: 8px;
+          ${isWa ? 'box-shadow: 0 1px 1px rgba(11,20,26,0.08);' : ''} margin-bottom: 2px;
+        }
+        .msg-row { display: flex; flex-direction: column; max-width: 85%; }
         .msg-row.visitor { align-self: flex-end; align-items: flex-end; }
         .msg-row.assistant, .msg-row.humanagent { align-self: flex-start; align-items: flex-start; }
         .bubble {
-          padding: 10px 13px; border-radius: ${bubbleRadius}; font-size: ${baseFontPx}; line-height: 1.48; word-break: break-word;
+          padding: ${isWa ? '7px 10px 6px' : '10px 14px'}; font-size: ${baseFontPx}; line-height: 1.48; word-break: break-word;
         }
-        .visitor .bubble { ${fillBg} color: #fff; border-bottom-right-radius: 4px; }
-        .assistant .bubble, .humanagent .bubble {
-          background: ${botBubbleBg}; color: ${botBubbleText}; border: 1px solid ${botBubbleBorder}; border-bottom-left-radius: 4px;
+        .tx-li { display: flex; align-items: flex-start; gap: 6px; margin-top: 3px; }
+        .tx-bullet { font-weight: 700; opacity: 0.78; flex-shrink: 0; }
+        .wa-meta {
+          display: flex; align-items: center; justify-content: flex-end; gap: 2px;
+          font-size: 10px; color: #667781; margin-top: 3px; line-height: 1;
         }
+        .status-caption { font-size: 10px; color: #8e8e93; font-weight: 500; margin-top: 2px; padding: 0 4px; }
+        .visitor .bubble { ${visitorBubbleCss} }
+        .assistant .bubble, .humanagent .bubble { ${botBubbleCss} }
         .human-tag { font-size: 10px; font-weight: 700; color: #059669; margin-bottom: 3px; }
         .citations { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 5px; }
         .cite-chip {
@@ -386,21 +485,38 @@
           background: ${inputBg}; color: ${inputText};
         }
         .lead-submit {
-          ${fillBg} color: #fff; border: none; border-radius: 8px; padding: 8px; font-size: 12px; font-weight: 600; cursor: pointer;
+          ${accentBtnCss} border: none; border-radius: 8px; padding: 8px; font-size: 12px; font-weight: 600; cursor: pointer;
         }
         .footer {
-          padding: 10px 12px; background: ${footerBg}; border-top: 1px solid ${panelBorder};
-          display: flex; flex-direction: column; gap: 6px;
+          padding: ${(isWa || isIg || isIm) ? '8px 12px' : '10px 12px'}; background: ${footerBg};
+          border-top: 1px solid ${isWa ? 'rgba(0,0,0,0.06)' : panelBorder};
+          display: flex; flex-direction: column; gap: 5px;
         }
-        .input-row { display: flex; gap: 8px; align-items: center; }
+        .input-row {
+          display: flex; gap: ${(isIg || isIm) ? '6px' : '8px'}; align-items: center;
+          ${(isIg || isIm) ? `border: 1px solid ${inputBorder}; border-radius: 999px; padding: 4px 5px 4px 14px; background: #ffffff;` : ''}
+        }
+        .input-row:focus-within { ${(isIg || isIm) ? `border-color: ${isIm ? '#007aff' : '#a855f7'};` : ''} }
         .chat-input {
-          flex: 1; padding: 10px 12px; border: 1px solid ${inputBorder}; border-radius: 12px;
-          font-size: ${baseFontPx}; outline: none; color: ${inputText}; background: ${inputBg};
+          flex: 1;
+          padding: ${(isIg || isIm) ? '6px 4px' : isWa ? '9px 14px' : '10px 12px'};
+          border: ${(isIg || isIm) ? 'none' : `1px solid ${inputBorder}`};
+          border-radius: ${isWa ? '999px' : '12px'};
+          ${isWa ? 'box-shadow: 0 1px 2px rgba(0,0,0,0.06);' : ''}
+          font-size: ${baseFontPx}; outline: none; color: ${inputText}; background: ${(isIg || isIm) ? 'transparent' : inputBg};
+          min-width: 0;
         }
-        .chat-input:focus { border-color: ${primary}; }
+        .chat-input:focus { ${(!isIg && !isIm && !isWa) ? `border-color: ${primary};` : ''} }
         .send-btn {
-          ${fillBg} color: #fff; border: none; border-radius: 12px;
-          padding: 10px 14px; font-size: ${baseFontPx}; font-weight: 600; cursor: pointer;
+          ${isIg
+            ? 'background: transparent; color: #0095f6; padding: 6px 10px; font-weight: 700;'
+            : isIm
+              ? 'background: #007aff; color: #ffffff; width: 30px; height: 30px; padding: 0; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;'
+              : isWa
+                ? 'background: #00a884; color: #ffffff; width: 38px; height: 38px; padding: 0; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; box-shadow: 0 2px 6px rgba(0,168,132,0.28);'
+                : `${fillBg} color: #fff; border-radius: 12px; padding: 10px 14px; font-weight: 600;`
+          }
+          border: none; font-size: ${baseFontPx}; cursor: pointer; flex-shrink: 0;
         }
         .send-btn:disabled { opacity: 0.55; cursor: not-allowed; }
         .powered { font-size: 10px; color: #94a3b8; display: flex; justify-content: space-between; align-items: center; }
@@ -421,12 +537,14 @@
       <div class="panel" role="dialog" aria-label="Customer support chat">
         <div class="header">
           <div class="header-left">
-            <div class="avatar">
-              ${renderHeaderAvatar(design, config?.logoUrl)}
+            <div class="avatar-wrap">
+              <div class="avatar">
+                ${renderHeaderAvatar(design, config?.logoUrl)}
+              </div>
             </div>
             <div style="min-width:0">
               <div class="title">${escapeHtml(config?.botName || 'Support Assistant')}</div>
-              <div class="subtitle"><span class="dot"></span> ${escapeHtml(design.headerSubtitle || config?.companyName || 'Online')}</div>
+              <div class="subtitle"><span class="dot"></span> ${escapeHtml(design.headerSubtitle || (isWa ? 'online' : isIg ? 'Active now' : isIm ? 'iMessage • Online' : (config?.companyName || 'Online')))}</div>
             </div>
           </div>
           <div class="header-actions">
@@ -436,6 +554,7 @@
         </div>
 
         <div class="body" id="messages-box">
+          ${(isWa || isIm || isIg) ? `<div class="date-divider">${isWa ? 'TODAY' : `Today ${formatMsgTime(messages[0]?.createdAt)}`}</div>` : ''}
           ${messages.map((m, idx) => {
 			const isRtl = config?.supportRtlAuto && ARABIC_RE.test(m.content);
 			const dirAttr = isRtl ? 'dir="rtl"' : '';
@@ -453,9 +572,17 @@
                   </div>`
 				: '';
 
+			const waMetaHtml = isWa
+				? `<div class="wa-meta"><span>${formatMsgTime(m.createdAt)}</span>${m.role === 'visitor' ? doubleCheckSvg : ''}</div>`
+				: '';
+			const statusHtml = (m.role === 'visitor' && idx === lastVisitorIdx)
+				? (isIm ? '<div class="status-caption">Delivered</div>' : isIg && idx < messages.length - 1 ? '<div class="status-caption">Seen</div>' : '')
+				: '';
+
 			return `<div class="msg-row ${m.role}" ${dirAttr}>
                 ${m.role === 'humanagent' ? '<div class="human-tag">Support Agent</div>' : ''}
-                <div class="bubble">${m.content ? formatSafeMessage(m.content) : '<em>Thinking...</em>'}</div>
+                <div class="bubble"><div class="bubble-text">${m.content ? formatSafeMessage(m.content) : '<em>Thinking...</em>'}</div>${waMetaHtml}</div>
+                ${statusHtml}
                 ${citesHtml}
                 ${fbHtml}
               </div>`;
@@ -479,8 +606,8 @@
 
         <form class="footer" id="chat-form">
           <div class="input-row">
-            <input class="chat-input" id="chat-input" placeholder="${escapeHtml(design.inputPlaceholder || 'Ask a question...')}" ${isStreaming ? 'disabled' : ''} autocomplete="off" />
-            <button class="send-btn" type="submit" ${isStreaming ? 'disabled' : ''}>Send</button>
+            <input class="chat-input" id="chat-input" placeholder="${escapeHtml(design.inputPlaceholder || (isIm ? 'iMessage' : isIg ? 'Message...' : isWa ? 'Message' : 'Ask a question...'))}" ${isStreaming ? 'disabled' : ''} autocomplete="off" />
+            <button class="send-btn" type="submit" aria-label="Send message" ${isStreaming ? 'disabled' : ''}>${(isWa || isIm) ? sendSvg : 'Send'}</button>
           </div>
           ${design.showPoweredBy || config?.whatsAppNumber ? `
             <div class="powered">
@@ -586,8 +713,9 @@
 	async function sendMessage(text: string) {
 		if (isStreaming) return;
 		isStreaming = true;
-		messages.push({ role: 'visitor', content: text });
-		const assistantMsg: UiMessage = { role: 'assistant', content: '', citations: [], feedback: 'None' };
+		const nowIso = new Date().toISOString();
+		messages.push({ role: 'visitor', content: text, createdAt: nowIso });
+		const assistantMsg: UiMessage = { role: 'assistant', content: '', citations: [], feedback: 'None', createdAt: nowIso };
 		messages.push(assistantMsg);
 		render();
 
@@ -630,7 +758,7 @@
 						if (evt.eventType === 'token' && evt.token) {
 							assistantMsg.content += evt.token;
 							const box = shadow.getElementById('messages-box');
-							const lastBubble = box?.querySelectorAll('.assistant .bubble');
+							const lastBubble = box?.querySelectorAll('.assistant .bubble-text');
 							if (lastBubble && lastBubble.length > 0) {
 								lastBubble[lastBubble.length - 1].innerHTML = formatSafeMessage(assistantMsg.content);
 								if (box) box.scrollTop = box.scrollHeight;
@@ -669,13 +797,14 @@
 						role: String(m.role || 'assistant').toLowerCase() as UiMessage['role'],
 						content: m.content,
 						citations: m.citations || [],
-						feedback: m.feedback || 'None'
+						feedback: m.feedback || 'None',
+						createdAt: m.createdAtUtc
 					}));
 				}
 			}
 
 			if (messages.length === 0 && config?.welcomeMessage) {
-				messages.push({ role: 'assistant', content: config.welcomeMessage });
+				messages.push({ role: 'assistant', content: config.welcomeMessage, createdAt: new Date().toISOString() });
 			}
 
 			render();

@@ -53,7 +53,7 @@ public static class WidgetDesignSerializer
             LauncherSize: d.LauncherSize is "sm" or "md" or "lg" ? d.LauncherSize : "md",
             LauncherText: CleanText(d.LauncherText, 28),
             GreetingBadge: CleanText(d.GreetingBadge, 80),
-            PanelStyle: d.PanelStyle is "modern" or "dark" or "glass" ? d.PanelStyle : "modern",
+            PanelStyle: d.PanelStyle is "modern" or "dark" or "glass" or "whatsapp" or "instagram" or "imessage" ? d.PanelStyle : "modern",
             HeaderStyle: d.HeaderStyle is "solid" or "gradient" ? d.HeaderStyle : "gradient",
             AccentColor: CleanText(d.AccentColor, 24) ?? "#0ea5e9",
             BorderRadius: Math.Clamp(d.BorderRadius == 0 ? 18 : d.BorderRadius, 8, 28),

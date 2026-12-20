@@ -144,6 +144,11 @@
 
 	let form = $state<BotConfig | null>(null);
 	let design = $state<BotWidgetDesign>(defaultDesign());
+	const isWa = $derived(design.panelStyle === 'whatsapp');
+	const isIg = $derived(design.panelStyle === 'instagram');
+	const isIm = $derived(design.panelStyle === 'imessage');
+	const isDark = $derived(design.panelStyle === 'dark');
+	const igGrad = 'background: linear-gradient(135deg, #5b51d8 0%, #833ab4 45%, #c13584 82%, #e1306c 100%);';
 	let startersText = $state('');
 	let configTab = $state('appearance');
 	let saving = $state(false);
@@ -685,6 +690,39 @@
 
 							<!-- Tab 2: Mascot & Widget Design -->
 							<TabsContent value="design" class="space-y-5 mt-0">
+								<!-- Messenger App Style Quick Selector -->
+								<div class="space-y-2">
+									<Label>Messenger Style</Label>
+									<div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+										{#each [
+											{ value: 'modern', label: 'Crisp SaaS', sub: 'Brand gradient', swatch: 'bg-gradient-to-br from-blue-600 to-sky-400' },
+											{ value: 'whatsapp', label: 'WhatsApp', sub: 'Teal & green bubbles', swatch: 'bg-[#075e54]' },
+											{ value: 'instagram', label: 'Instagram DM', sub: 'Minimal & IG gradient', swatch: 'bg-gradient-to-tr from-[#f09433] via-[#dc2743] to-[#bc1888]' },
+											{ value: 'imessage', label: 'iMessage', sub: 'Apple iOS blue', swatch: 'bg-[#007aff]' },
+											{ value: 'glass', label: 'Frosted Glass', sub: 'Translucent blur', swatch: 'bg-slate-400/80' },
+											{ value: 'dark', label: 'Midnight Dark', sub: 'Navy dark mode', swatch: 'bg-slate-900' }
+										] as styleOpt}
+											<button
+												type="button"
+												onclick={() => {
+													design.panelStyle = styleOpt.value as BotWidgetDesign['panelStyle'];
+												}}
+												class="flex items-center gap-2.5 rounded-xl border p-2.5 text-left transition-all cursor-pointer {design.panelStyle === styleOpt.value
+													? 'border-brand bg-brand/8 ring-2 ring-brand/20 text-foreground'
+													: 'border-border bg-muted/20 hover:bg-accent/50 text-muted-foreground'}"
+											>
+												<span class="size-7 rounded-full shrink-0 shadow-xs {styleOpt.swatch}"></span>
+												<span class="min-w-0">
+													<span class="block text-xs font-semibold text-foreground truncate">{styleOpt.label}</span>
+													<span class="block text-[10px] text-muted-foreground truncate">{styleOpt.sub}</span>
+												</span>
+											</button>
+										{/each}
+									</div>
+								</div>
+
+								<Separator />
+
 								<!-- Mascot Picker -->
 								<div class="space-y-2">
 									<Label>Company Mascot / Launcher Avatar</Label>
@@ -918,6 +956,9 @@
 										<Label for="bot-pstyle">Chat Panel Theme</Label>
 										<Select id="bot-pstyle" bind:value={design.panelStyle}>
 											<option value="modern">Crisp Light</option>
+											<option value="whatsapp">WhatsApp Style</option>
+											<option value="instagram">Instagram / Messenger DM</option>
+											<option value="imessage">Apple iMessage Style</option>
 											<option value="glass">Frosted Glass</option>
 											<option value="dark">Midnight Navy Dark</option>
 										</Select>
@@ -1121,25 +1162,41 @@
 			<!-- Live Sandbox & Animated Mascot Preview -->
 			<div class="lg:col-span-5 lg:sticky lg:top-20 space-y-4">
 				<Card
-					class="flex flex-col h-[580px] overflow-hidden {design.panelStyle === 'dark'
+					class="flex flex-col h-[580px] overflow-hidden {isDark
 						? 'bg-[#0f172a] border-slate-700/60 text-slate-100'
-						: ''}"
+						: isWa
+							? 'bg-[#efeae2] border-black/10 text-[#111b21]'
+							: (isIg || isIm)
+								? 'bg-white border-slate-200 text-slate-900'
+								: ''}"
 					style="border-radius: {design.borderRadius}px; font-family: {previewFontCss};"
 				>
 					<!-- Sandbox Header -->
 					<div
-						class="px-4 py-3.5 flex items-center justify-between text-white shrink-0"
-						style={previewFillCss}
+						class="px-4 py-3.5 flex items-center justify-between shrink-0 {isIg
+							? 'bg-white text-slate-900 border-b border-slate-100'
+							: isIm
+								? 'bg-[#f5f5f7]/95 text-slate-900 border-b border-black/10 backdrop-blur-md'
+								: 'text-white'}"
+						style={isWa ? 'background: #075e54;' : (isIg || isIm) ? '' : previewFillCss}
 					>
 						<div class="flex items-center gap-2.5 min-w-0">
-							<div class="size-9 rounded-xl bg-white/20 flex items-center justify-center text-white overflow-hidden shrink-0">
-								<WidgetMascot type={design.mascotType} logoUrl={form.logoUrl} size={24} />
+							<div class="{isIg ? 'p-[2px] rounded-full bg-gradient-to-tr from-[#f09433] via-[#dc2743] to-[#bc1888] shrink-0' : 'shrink-0'}">
+								<div
+									class="size-9 flex items-center justify-center overflow-hidden {(isWa || isIg || isIm) ? 'rounded-full' : 'rounded-xl'} {isIg
+										? 'bg-slate-100 text-slate-900 border-2 border-white'
+										: isIm
+											? 'bg-slate-200 text-slate-900'
+											: 'bg-white/20 text-white'}"
+								>
+									<WidgetMascot type={design.mascotType} logoUrl={form.logoUrl} size={24} />
+								</div>
 							</div>
 							<div class="min-w-0">
-								<div class="text-xs font-semibold text-white leading-tight truncate">{form.name}</div>
-								<div class="text-[11px] text-white/85 flex items-center gap-1 truncate">
-									<span class="size-1.5 rounded-full bg-emerald-400 shrink-0"></span>
-									<span class="truncate">{design.headerSubtitle || form.companyName || 'Live Sandbox'}</span>
+								<div class="text-xs font-semibold leading-tight truncate {(isIg || isIm) ? 'text-slate-900' : 'text-white'}">{form.name}</div>
+								<div class="text-[11px] flex items-center gap-1 truncate {(isIg || isIm) ? 'text-slate-500' : 'text-white/85'}">
+									<span class="size-1.5 rounded-full {isWa ? 'bg-[#25d366]' : 'bg-emerald-400'} shrink-0"></span>
+									<span class="truncate">{design.headerSubtitle || (isWa ? 'online' : isIg ? 'Active now' : isIm ? 'iMessage • Online' : (form.companyName || 'Live Sandbox'))}</span>
 								</div>
 							</div>
 						</div>
@@ -1151,7 +1208,7 @@
 								sandboxSession = `sb_${Date.now()}`;
 								sandboxMsgs = [{ role: 'assistant', content: form?.welcomeMessage || 'Hello!' }];
 							}}
-							class="h-7 px-2.5 text-xs text-white hover:bg-white/20 hover:text-white"
+							class="h-7 px-2.5 text-xs {(isIg || isIm) ? 'text-slate-700 hover:bg-slate-100' : 'text-white hover:bg-white/20 hover:text-white'}"
 						>
 							<RotateCcw class="size-3" />
 							<span>Reset</span>
@@ -1160,24 +1217,62 @@
 
 					<!-- Sandbox Messages -->
 					<div
-						class="flex-1 overflow-y-auto p-4 space-y-3 {design.panelStyle === 'dark' ? 'bg-[#0b1220]' : 'bg-muted/20'}"
-						style={design.chatWallpaper === 'dots'
-							? `background-image: radial-gradient(${design.panelStyle === 'dark' ? 'rgba(148,163,184,0.16)' : 'rgba(15,23,42,0.08)'} 1.2px, transparent 1.2px); background-size: 16px 16px;`
-							: design.chatWallpaper === 'mesh'
-								? `background-image: radial-gradient(circle at 12% 14%, ${form.primaryColor || '#2563eb'}1c 0%, transparent 48%), radial-gradient(circle at 88% 85%, ${design.accentColor || '#0ea5e9'}1c 0%, transparent 50%);`
-								: design.chatWallpaper === 'gradient'
-									? `background-image: linear-gradient(${design.gradientAngle || 135}deg, ${form.primaryColor || '#2563eb'}14 0%, ${design.accentColor || '#0ea5e9'}14 100%);`
-									: ''}
+						class="flex-1 overflow-y-auto p-4 space-y-3 {isWa
+							? 'bg-[#efeae2]'
+							: (isIg || isIm)
+								? 'bg-white'
+								: isDark
+									? 'bg-[#0b1220]'
+									: 'bg-muted/20'}"
+						style={(isWa || isIg || isIm)
+							? ''
+							: design.chatWallpaper === 'dots'
+								? `background-image: radial-gradient(${isDark ? 'rgba(148,163,184,0.16)' : 'rgba(15,23,42,0.08)'} 1.2px, transparent 1.2px); background-size: 16px 16px;`
+								: design.chatWallpaper === 'mesh'
+									? `background-image: radial-gradient(circle at 12% 14%, ${form.primaryColor || '#2563eb'}1c 0%, transparent 48%), radial-gradient(circle at 88% 85%, ${design.accentColor || '#0ea5e9'}1c 0%, transparent 50%);`
+									: design.chatWallpaper === 'gradient'
+										? `background-image: linear-gradient(${design.gradientAngle || 135}deg, ${form.primaryColor || '#2563eb'}14 0%, ${design.accentColor || '#0ea5e9'}14 100%);`
+										: ''}
 					>
+						{#if isWa || isIg || isIm}
+							<div class="text-center">
+								<span class="inline-block text-[10px] font-semibold {isWa ? 'bg-white/85 text-[#54656f] px-2.5 py-0.5 rounded-lg shadow-2xs' : 'text-[#8e8e93]'}">
+									{isWa ? 'TODAY' : 'Today'}
+								</span>
+							</div>
+						{/if}
+
 						{#each sandboxMsgs as m}
 							<div class="flex {m.role === 'visitor' ? 'justify-end' : 'justify-start'}">
 								<div
 									class="max-w-[85%] px-3.5 py-2.5 leading-relaxed whitespace-pre-wrap {m.role === 'visitor'
-										? 'text-white rounded-br-md shadow-xs'
-										: design.panelStyle === 'dark'
-											? 'bg-slate-800 border border-slate-700 text-slate-100 rounded-bl-md'
-											: 'bg-card border border-border text-foreground rounded-bl-md apple-shadow'}"
-									style="border-radius: {design.bubbleStyle === 'pill' ? '20px' : design.bubbleStyle === 'sharp' ? '8px' : '14px'}; font-size: {design.fontSize === 'lg' ? '14px' : design.fontSize === 'sm' ? '12px' : '13px'}; {m.role === 'visitor' ? previewFillCss : ''}"
+										? isWa
+											? 'bg-[#d9fdd3] text-[#111b21] shadow-xs'
+											: isIm
+												? 'bg-[#007aff] text-white'
+												: 'text-white shadow-xs'
+										: isWa
+											? 'bg-white text-[#111b21] shadow-xs'
+											: isIg
+												? 'bg-[#efefef] text-slate-900'
+												: isIm
+													? 'bg-[#e9e9eb] text-black'
+													: isDark
+														? 'bg-slate-800 border border-slate-700 text-slate-100 rounded-bl-md'
+														: 'bg-card border border-border text-foreground rounded-bl-md apple-shadow'}"
+									style="border-radius: {isWa
+										? (m.role === 'visitor' ? '12px 2px 12px 12px' : '2px 12px 12px 12px')
+										: isIg
+											? (m.role === 'visitor' ? '20px 20px 6px 20px' : '20px 20px 20px 6px')
+											: isIm
+												? (m.role === 'visitor' ? '18px 18px 5px 18px' : '18px 18px 18px 5px')
+												: (design.bubbleStyle === 'pill' ? '20px' : design.bubbleStyle === 'sharp' ? '8px' : '14px')}; font-size: {design.fontSize === 'lg' ? '14px' : design.fontSize === 'sm' ? '12px' : '13px'}; {m.role === 'visitor'
+										? isIg
+											? igGrad
+											: (isWa || isIm)
+												? ''
+												: previewFillCss
+										: ''}"
 								>
 									{#if m.content}
 										{m.content}
@@ -1186,6 +1281,11 @@
 											<span class="size-1.5 rounded-full bg-current animate-bounce"></span>
 											<span class="size-1.5 rounded-full bg-current animate-bounce [animation-delay:0.15s]"></span>
 											<span class="size-1.5 rounded-full bg-current animate-bounce [animation-delay:0.3s]"></span>
+										</span>
+									{/if}
+									{#if isWa}
+										<span class="block text-right text-[10px] text-[#667781] mt-1">
+											12:34 PM {#if m.role === 'visitor'}<span class="text-[#53bdeb] font-bold">✓✓</span>{/if}
 										</span>
 									{/if}
 								</div>
@@ -1199,9 +1299,11 @@
 										type="button"
 										onclick={() => sendSandboxMessage(starter)}
 										disabled={sandboxBusy}
-										class="px-3 py-1.5 rounded-full border text-xs font-medium transition-colors cursor-pointer {design.panelStyle === 'dark'
+										class="px-3 py-1.5 rounded-full border text-xs font-medium transition-colors cursor-pointer {isDark
 											? 'border-slate-700 bg-slate-800 text-slate-100 hover:bg-slate-700'
-											: 'border-border bg-card hover:bg-accent text-foreground'}"
+											: isWa
+												? 'border-black/10 bg-white text-[#111b21] hover:bg-slate-50'
+												: 'border-border bg-card hover:bg-accent text-foreground'}"
 									>
 										{starter}
 									</button>
@@ -1211,22 +1313,38 @@
 					</div>
 
 					<!-- Sandbox Composer -->
-					<form onsubmit={sendSandbox} class="p-3 border-t shrink-0 space-y-1.5 {design.panelStyle === 'dark' ? 'border-slate-700/60 bg-[#0f172a]' : 'border-border bg-card'}">
-						<div class="flex items-center gap-2">
+					<form onsubmit={sendSandbox} class="p-3 border-t shrink-0 space-y-1.5 {isWa
+						? 'bg-[#f0f2f5] border-black/5'
+						: (isIg || isIm)
+							? 'bg-white border-slate-200'
+							: isDark
+								? 'border-slate-700/60 bg-[#0f172a]'
+								: 'border-border bg-card'}">
+						<div class="flex items-center gap-2 {(isIg || isIm) ? 'rounded-full border border-slate-300 px-3 py-1 bg-white' : ''}">
 							<Input
 								bind:value={sandboxInput}
-								placeholder={design.inputPlaceholder || 'Ask a real customer question...'}
+								placeholder={design.inputPlaceholder || (isIm ? 'iMessage' : isIg ? 'Message...' : isWa ? 'Message' : 'Ask a real customer question...')}
 								disabled={sandboxBusy}
-								class="rounded-full {design.panelStyle === 'dark' ? 'bg-slate-800 border-slate-700 text-slate-100' : 'bg-muted/40 border-border/80'}"
+								class={(isIg || isIm)
+									? 'border-0 bg-transparent shadow-none focus-visible:ring-0 h-8 px-1 text-slate-900'
+									: isWa
+										? 'rounded-full bg-white border-0 shadow-xs text-slate-900'
+										: `rounded-full ${isDark ? 'bg-slate-800 border-slate-700 text-slate-100' : 'bg-muted/40 border-border/80'}`}
 							/>
 							<Button
 								type="submit"
 								disabled={sandboxBusy || !sandboxInput.trim()}
-								size="icon"
-								class="rounded-full shrink-0 text-white"
-								style={previewFillCss}
+								size={isIg ? 'sm' : 'icon'}
+								class="shrink-0 {isIg
+									? 'bg-transparent hover:bg-transparent text-[#0095f6] font-bold px-2 h-7 shadow-none'
+									: 'rounded-full text-white'}"
+								style={isWa ? 'background: #00a884;' : isIm ? 'background: #007aff;' : isIg ? '' : previewFillCss}
 							>
-								<Send class="size-3.5" />
+								{#if isIg}
+									<span>Send</span>
+								{:else}
+									<Send class="size-3.5" />
+								{/if}
 							</Button>
 						</div>
 						{#if design.showPoweredBy}

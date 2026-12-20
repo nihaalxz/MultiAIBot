@@ -83,7 +83,7 @@ export interface BotWidgetDesign {
 	launcherSize: 'sm' | 'md' | 'lg';
 	launcherText: string | null;
 	greetingBadge: string | null;
-	panelStyle: 'modern' | 'dark' | 'glass';
+	panelStyle: 'modern' | 'dark' | 'glass' | 'whatsapp' | 'instagram' | 'imessage';
 	headerStyle: 'solid' | 'gradient';
 	accentColor: string;
 	borderRadius: number;
