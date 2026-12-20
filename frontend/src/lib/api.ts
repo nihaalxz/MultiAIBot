@@ -88,6 +88,18 @@ export interface BotWidgetDesign {
 	accentColor: string;
 	borderRadius: number;
 	showPoweredBy: boolean;
+	fontFamily: string;
+	customFontName: string | null;
+	fontSize: 'sm' | 'md' | 'lg';
+	gradientAngle: number;
+	bubbleStyle: 'rounded' | 'pill' | 'sharp';
+	chatWallpaper: 'clean' | 'dots' | 'mesh' | 'gradient';
+	panelWidth: 'compact' | 'standard' | 'wide';
+	headerSubtitle: string | null;
+	inputPlaceholder: string | null;
+	poweredByText: string | null;
+	showCitations: boolean;
+	showFeedback: boolean;
 }
 
 export interface BotConfig {

@@ -1,6 +1,7 @@
 using System.Text.Json;
 using AiChatbotSaas.Application.DTOs;
 using AiChatbotSaas.Application.Interfaces;
+using AiChatbotSaas.Application.Services;
 using AiChatbotSaas.Domain.Entities;
 using AiChatbotSaas.Domain.Enums;
 using AiChatbotSaas.Domain.Services;
@@ -63,7 +64,7 @@ public sealed class WidgetController : ControllerBase
             bot.WhatsAppNumber,
             bot.EnableLeadCapture,
             starters,
-            BotsController.ParseWidgetDesign(bot.WidgetThemeJson)));
+            WidgetDesignSerializer.Parse(bot.WidgetThemeJson)));
     }
 
     [HttpGet("{publicKey}/history/{visitorSessionId}")]

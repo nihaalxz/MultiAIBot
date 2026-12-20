@@ -70,8 +70,68 @@
 		headerStyle: 'gradient',
 		accentColor: '#0ea5e9',
 		borderRadius: 18,
-		showPoweredBy: true
+		showPoweredBy: true,
+		fontFamily: 'system',
+		customFontName: null,
+		fontSize: 'md',
+		gradientAngle: 135,
+		bubbleStyle: 'rounded',
+		chatWallpaper: 'clean',
+		panelWidth: 'standard',
+		headerSubtitle: null,
+		inputPlaceholder: null,
+		poweredByText: null,
+		showCitations: true,
+		showFeedback: true
 	});
+
+	const fontPresets = [
+		{ value: 'system', label: 'System Default (Clean UI)' },
+		{ value: 'Inter', label: 'Inter (Modern SaaS)' },
+		{ value: 'Poppins', label: 'Poppins (Geometric Friendly)' },
+		{ value: 'Plus Jakarta Sans', label: 'Plus Jakarta Sans' },
+		{ value: 'DM Sans', label: 'DM Sans' },
+		{ value: 'Outfit', label: 'Outfit (Rounded Display)' },
+		{ value: 'Playfair Display', label: 'Playfair Display (Luxury Serif)' },
+		{ value: 'Lora', label: 'Lora (Classic Serif)' },
+		{ value: 'Cairo', label: 'Cairo (English + Arabic)' },
+		{ value: 'Tajawal', label: 'Tajawal (English + Arabic)' },
+		{ value: 'custom', label: 'Custom Google Font...' }
+	];
+
+	const activePreviewFont = $derived.by(() => {
+		const raw = design.fontFamily === 'custom' ? design.customFontName || '' : design.fontFamily;
+		return raw.trim();
+	});
+
+	$effect(() => {
+		if (typeof document === 'undefined') return;
+		const f = activePreviewFont;
+		if (!f || f === 'system') return;
+		const clean = f.replace(/[^a-zA-Z0-9 \-]/g, '').trim();
+		if (!clean) return;
+		const id = `pv-gfont-${clean.toLowerCase().replace(/\s+/g, '-')}`;
+		if (document.getElementById(id)) return;
+		const link = document.createElement('link');
+		link.id = id;
+		link.rel = 'stylesheet';
+		link.href = `https://fonts.googleapis.com/css2?family=${encodeURIComponent(clean)}:wght@400;500;600;700&display=swap`;
+		document.head.appendChild(link);
+	});
+
+	const previewFillCss = $derived.by(() => {
+		const p = form?.primaryColor || '#2563eb';
+		const a = design.accentColor || '#0ea5e9';
+		return design.headerStyle === 'gradient'
+			? `background-color: ${p}; background-image: linear-gradient(${design.gradientAngle || 135}deg, ${p} 0%, ${a} 100%);`
+			: `background-color: ${p}; background-image: none;`;
+	});
+
+	const previewFontCss = $derived(
+		activePreviewFont && activePreviewFont !== 'system'
+			? `"${activePreviewFont.replace(/"/g, '')}", var(--font-sans)`
+			: 'var(--font-sans)'
+	);
 
 	const mascotPresets = [
 		{ value: 'icon', label: 'Classic Bubble' },
@@ -242,8 +302,13 @@
 					widgetDesign: {
 						...design,
 						borderRadius: Number(design.borderRadius) || 18,
+						gradientAngle: Number(design.gradientAngle) || 135,
 						launcherText: design.launcherText?.trim() || null,
-						greetingBadge: design.greetingBadge?.trim() || null
+						greetingBadge: design.greetingBadge?.trim() || null,
+						customFontName: design.customFontName?.trim() || null,
+						headerSubtitle: design.headerSubtitle?.trim() || null,
+						inputPlaceholder: design.inputPlaceholder?.trim() || null,
+						poweredByText: design.poweredByText?.trim() || null
 					}
 				})
 			});
@@ -719,13 +784,84 @@
 										</div>
 									</div>
 									<div class="flex flex-col gap-1.5">
-										<Label for="bot-hstyle">Header Fill</Label>
+										<Label for="bot-hstyle">Theme Fill</Label>
 										<Select id="bot-hstyle" bind:value={design.headerStyle}>
 											<option value="gradient">Gradient Blend</option>
 											<option value="solid">Solid Color</option>
 										</Select>
 									</div>
 								</div>
+
+								<!-- Gradient Direction, Chat Wallpaper & Bubble Shape -->
+								<div class="grid grid-cols-1 sm:grid-cols-3 gap-4 items-start">
+									<div class="flex flex-col gap-1.5">
+										<Label for="bot-gangle">Gradient Angle</Label>
+										<Select
+											id="bot-gangle"
+											value={String(design.gradientAngle)}
+											disabled={design.headerStyle !== 'gradient'}
+											onchange={(e) => {
+												design.gradientAngle = Number((e.currentTarget as HTMLSelectElement).value);
+											}}
+										>
+											<option value="90">Left to Right (90°)</option>
+											<option value="135">Diagonal (135°)</option>
+											<option value="180">Top to Bottom (180°)</option>
+											<option value="45">Reverse Diagonal (45°)</option>
+										</Select>
+									</div>
+									<div class="flex flex-col gap-1.5">
+										<Label for="bot-wall">Chat Wallpaper</Label>
+										<Select id="bot-wall" bind:value={design.chatWallpaper}>
+											<option value="clean">Clean Solid</option>
+											<option value="dots">Subtle Dots</option>
+											<option value="mesh">Soft Color Mesh</option>
+											<option value="gradient">Tinted Gradient</option>
+										</Select>
+									</div>
+									<div class="flex flex-col gap-1.5">
+										<Label for="bot-bshape">Bubble Style</Label>
+										<Select id="bot-bshape" bind:value={design.bubbleStyle}>
+											<option value="rounded">Modern Rounded</option>
+											<option value="pill">Soft Pill</option>
+											<option value="sharp">Crisp Editorial</option>
+										</Select>
+									</div>
+								</div>
+
+								<!-- Custom Fonts & Typography -->
+								<div class="grid grid-cols-1 sm:grid-cols-3 gap-4 items-start">
+									<div class="flex flex-col gap-1.5 sm:col-span-2">
+										<Label for="bot-font">Widget Font (Google Fonts)</Label>
+										<Select id="bot-font" bind:value={design.fontFamily}>
+											{#each fontPresets as fp}
+												<option value={fp.value}>{fp.label}</option>
+											{/each}
+										</Select>
+									</div>
+									<div class="flex flex-col gap-1.5">
+										<Label for="bot-fsize">Text Size</Label>
+										<Select id="bot-fsize" bind:value={design.fontSize}>
+											<option value="sm">Compact (12px)</option>
+											<option value="md">Balanced (13px)</option>
+											<option value="lg">Large (14px)</option>
+										</Select>
+									</div>
+								</div>
+
+								{#if design.fontFamily === 'custom'}
+									<div class="flex flex-col gap-1.5">
+										<Label for="bot-cfont">Custom Google Font Name</Label>
+										<Input
+											id="bot-cfont"
+											bind:value={design.customFontName}
+											placeholder="e.g. Montserrat, Manrope, Noto Sans Malayalam"
+											maxlength={60}
+										/>
+									</div>
+								{/if}
+
+								<Separator />
 
 								<!-- Launcher Animation, Shape & Size -->
 								<div class="grid grid-cols-1 sm:grid-cols-3 gap-4 items-start">
@@ -777,13 +913,21 @@
 									</div>
 								</div>
 
-								<div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-start">
+								<div class="grid grid-cols-1 sm:grid-cols-3 gap-4 items-start">
 									<div class="flex flex-col gap-1.5">
 										<Label for="bot-pstyle">Chat Panel Theme</Label>
 										<Select id="bot-pstyle" bind:value={design.panelStyle}>
 											<option value="modern">Crisp Light</option>
 											<option value="glass">Frosted Glass</option>
 											<option value="dark">Midnight Navy Dark</option>
+										</Select>
+									</div>
+									<div class="flex flex-col gap-1.5">
+										<Label for="bot-pwidth">Window Width</Label>
+										<Select id="bot-pwidth" bind:value={design.panelWidth}>
+											<option value="compact">Compact (355px)</option>
+											<option value="standard">Standard (390px)</option>
+											<option value="wide">Wide (435px)</option>
 										</Select>
 									</div>
 									<div class="flex flex-col gap-1.5">
@@ -799,16 +943,77 @@
 									</div>
 								</div>
 
-								<div class="flex items-center justify-between gap-4 rounded-xl bg-muted/35 border border-border/60 px-4 py-3">
-									<div class="space-y-0.5">
-										<Label for="bot-powered" class="text-[13px] font-medium cursor-pointer">
-											Show Footer Label
-										</Label>
-										<p class="text-[11px] text-muted-foreground">
-											Display "AI Support Assistant" caption beneath the input box.
-										</p>
+								<div class="grid grid-cols-1 sm:grid-cols-3 gap-4 items-start">
+									<div class="flex flex-col gap-1.5">
+										<Label for="bot-sub">Header Subtitle</Label>
+										<Input
+											id="bot-sub"
+											bind:value={design.headerSubtitle}
+											placeholder={form.companyName || 'Online & ready to help'}
+											maxlength={60}
+										/>
 									</div>
-									<Switch id="bot-powered" bind:checked={design.showPoweredBy} />
+									<div class="flex flex-col gap-1.5">
+										<Label for="bot-ph">Input Placeholder</Label>
+										<Input
+											id="bot-ph"
+											bind:value={design.inputPlaceholder}
+											placeholder="Ask a question..."
+											maxlength={60}
+										/>
+									</div>
+									<div class="flex flex-col gap-1.5">
+										<Label for="bot-pby">Footer Brand Text</Label>
+										<Input
+											id="bot-pby"
+											bind:value={design.poweredByText}
+											placeholder="AI Support Assistant"
+											disabled={!design.showPoweredBy}
+											maxlength={40}
+										/>
+									</div>
+								</div>
+
+								<div class="space-y-2.5 rounded-xl bg-muted/35 border border-border/60 px-4 py-3">
+									<div class="flex items-center justify-between gap-4">
+										<div class="space-y-0.5">
+											<Label for="bot-powered" class="text-[13px] font-medium cursor-pointer">
+												Show Footer Label
+											</Label>
+											<p class="text-[11px] text-muted-foreground">
+												Display brand caption beneath the input box.
+											</p>
+										</div>
+										<Switch id="bot-powered" bind:checked={design.showPoweredBy} />
+									</div>
+
+									<Separator />
+
+									<div class="flex items-center justify-between gap-4">
+										<div class="space-y-0.5">
+											<Label for="bot-cites" class="text-[13px] font-medium cursor-pointer">
+												Show Source Citations
+											</Label>
+											<p class="text-[11px] text-muted-foreground">
+												Display clickable source links below AI replies.
+											</p>
+										</div>
+										<Switch id="bot-cites" bind:checked={design.showCitations} />
+									</div>
+
+									<Separator />
+
+									<div class="flex items-center justify-between gap-4">
+										<div class="space-y-0.5">
+											<Label for="bot-fb" class="text-[13px] font-medium cursor-pointer">
+												Show Thumbs Feedback
+											</Label>
+											<p class="text-[11px] text-muted-foreground">
+												Allow visitors to rate replies 👍 / 👎.
+											</p>
+										</div>
+										<Switch id="bot-fb" bind:checked={design.showFeedback} />
+									</div>
 								</div>
 							</TabsContent>
 
@@ -919,14 +1124,12 @@
 					class="flex flex-col h-[580px] overflow-hidden {design.panelStyle === 'dark'
 						? 'bg-[#0f172a] border-slate-700/60 text-slate-100'
 						: ''}"
-					style="border-radius: {design.borderRadius}px"
+					style="border-radius: {design.borderRadius}px; font-family: {previewFontCss};"
 				>
 					<!-- Sandbox Header -->
 					<div
 						class="px-4 py-3.5 flex items-center justify-between text-white shrink-0"
-						style="background: {design.headerStyle === 'gradient'
-							? `linear-gradient(135deg, ${form.primaryColor || '#2563eb'}, ${design.accentColor || '#0ea5e9'})`
-							: form.primaryColor || '#2563eb'}"
+						style={previewFillCss}
 					>
 						<div class="flex items-center gap-2.5 min-w-0">
 							<div class="size-9 rounded-xl bg-white/20 flex items-center justify-center text-white overflow-hidden shrink-0">
@@ -934,9 +1137,9 @@
 							</div>
 							<div class="min-w-0">
 								<div class="text-xs font-semibold text-white leading-tight truncate">{form.name}</div>
-								<div class="text-[11px] text-white/85 flex items-center gap-1">
-									<span class="size-1.5 rounded-full bg-emerald-400"></span>
-									<span>Live Sandbox</span>
+								<div class="text-[11px] text-white/85 flex items-center gap-1 truncate">
+									<span class="size-1.5 rounded-full bg-emerald-400 shrink-0"></span>
+									<span class="truncate">{design.headerSubtitle || form.companyName || 'Live Sandbox'}</span>
 								</div>
 							</div>
 						</div>
@@ -956,18 +1159,25 @@
 					</div>
 
 					<!-- Sandbox Messages -->
-					<div class="flex-1 overflow-y-auto p-4 space-y-3 {design.panelStyle === 'dark' ? 'bg-[#0b1220]' : 'bg-muted/20'}">
+					<div
+						class="flex-1 overflow-y-auto p-4 space-y-3 {design.panelStyle === 'dark' ? 'bg-[#0b1220]' : 'bg-muted/20'}"
+						style={design.chatWallpaper === 'dots'
+							? `background-image: radial-gradient(${design.panelStyle === 'dark' ? 'rgba(148,163,184,0.16)' : 'rgba(15,23,42,0.08)'} 1.2px, transparent 1.2px); background-size: 16px 16px;`
+							: design.chatWallpaper === 'mesh'
+								? `background-image: radial-gradient(circle at 12% 14%, ${form.primaryColor || '#2563eb'}1c 0%, transparent 48%), radial-gradient(circle at 88% 85%, ${design.accentColor || '#0ea5e9'}1c 0%, transparent 50%);`
+								: design.chatWallpaper === 'gradient'
+									? `background-image: linear-gradient(${design.gradientAngle || 135}deg, ${form.primaryColor || '#2563eb'}14 0%, ${design.accentColor || '#0ea5e9'}14 100%);`
+									: ''}
+					>
 						{#each sandboxMsgs as m}
 							<div class="flex {m.role === 'visitor' ? 'justify-end' : 'justify-start'}">
 								<div
-									class="max-w-[85%] px-3.5 py-2.5 rounded-2xl text-[13px] leading-relaxed whitespace-pre-wrap {m.role === 'visitor'
+									class="max-w-[85%] px-3.5 py-2.5 leading-relaxed whitespace-pre-wrap {m.role === 'visitor'
 										? 'text-white rounded-br-md shadow-xs'
 										: design.panelStyle === 'dark'
 											? 'bg-slate-800 border border-slate-700 text-slate-100 rounded-bl-md'
 											: 'bg-card border border-border text-foreground rounded-bl-md apple-shadow'}"
-									style={m.role === 'visitor'
-										? `background-color: ${form.primaryColor || '#2563eb'}`
-										: ''}
+									style="border-radius: {design.bubbleStyle === 'pill' ? '20px' : design.bubbleStyle === 'sharp' ? '8px' : '14px'}; font-size: {design.fontSize === 'lg' ? '14px' : design.fontSize === 'sm' ? '12px' : '13px'}; {m.role === 'visitor' ? previewFillCss : ''}"
 								>
 									{#if m.content}
 										{m.content}
@@ -1001,22 +1211,29 @@
 					</div>
 
 					<!-- Sandbox Composer -->
-					<form onsubmit={sendSandbox} class="p-3 border-t flex items-center gap-2 shrink-0 {design.panelStyle === 'dark' ? 'border-slate-700/60 bg-[#0f172a]' : 'border-border bg-card'}">
-						<Input
-							bind:value={sandboxInput}
-							placeholder="Ask a real customer question..."
-							disabled={sandboxBusy}
-							class="rounded-full {design.panelStyle === 'dark' ? 'bg-slate-800 border-slate-700 text-slate-100' : 'bg-muted/40 border-border/80'}"
-						/>
-						<Button
-							type="submit"
-							disabled={sandboxBusy || !sandboxInput.trim()}
-							size="icon"
-							class="rounded-full shrink-0 text-white"
-							style="background-color: {form.primaryColor || '#2563eb'}"
-						>
-							<Send class="size-3.5" />
-						</Button>
+					<form onsubmit={sendSandbox} class="p-3 border-t shrink-0 space-y-1.5 {design.panelStyle === 'dark' ? 'border-slate-700/60 bg-[#0f172a]' : 'border-border bg-card'}">
+						<div class="flex items-center gap-2">
+							<Input
+								bind:value={sandboxInput}
+								placeholder={design.inputPlaceholder || 'Ask a real customer question...'}
+								disabled={sandboxBusy}
+								class="rounded-full {design.panelStyle === 'dark' ? 'bg-slate-800 border-slate-700 text-slate-100' : 'bg-muted/40 border-border/80'}"
+							/>
+							<Button
+								type="submit"
+								disabled={sandboxBusy || !sandboxInput.trim()}
+								size="icon"
+								class="rounded-full shrink-0 text-white"
+								style={previewFillCss}
+							>
+								<Send class="size-3.5" />
+							</Button>
+						</div>
+						{#if design.showPoweredBy}
+							<div class="px-1 text-[10px] text-muted-foreground/80">
+								{design.poweredByText || 'AI Support Assistant'}
+							</div>
+						{/if}
 					</form>
 				</Card>
 
@@ -1047,9 +1264,8 @@
 								padding: {design.launcherShape === 'pill' && design.launcherText?.trim() ? '0 16px 0 10px' : '0'};
 								gap: 8px;
 								border-radius: {design.launcherShape === 'rounded' ? '18px' : '999px'};
-								background: {design.headerStyle === 'gradient'
-									? `linear-gradient(135deg, ${form.primaryColor || '#2563eb'}, ${design.accentColor || '#0ea5e9'})`
-									: form.primaryColor || '#2563eb'};
+								font-family: {previewFontCss};
+								{previewFillCss}
 							"
 						>
 							{#if design.mascotType === 'custom' && form.logoUrl}

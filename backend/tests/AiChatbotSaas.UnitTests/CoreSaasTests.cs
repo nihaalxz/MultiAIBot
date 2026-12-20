@@ -162,6 +162,23 @@ public class CoreSaasTests
         Assert.False(greetMsg.TriggeredFallback);
     }
 
+    [Fact]
+    public void ParseWidgetDesign_HandlesPartialLegacyJson_WithCleanDefaults()
+    {
+        var parsed = WidgetDesignSerializer.Parse("""{"mascotType":"custom","accentColor":"#000000"}""");
+        Assert.Equal("custom", parsed.MascotType);
+        Assert.Equal("#000000", parsed.AccentColor);
+        Assert.Equal("system", parsed.FontFamily);
+        Assert.Equal("md", parsed.FontSize);
+        Assert.Equal(135, parsed.GradientAngle);
+        Assert.Equal("rounded", parsed.BubbleStyle);
+        Assert.Equal("clean", parsed.ChatWallpaper);
+        Assert.Equal("standard", parsed.PanelWidth);
+        Assert.Equal(18, parsed.BorderRadius);
+        Assert.True(parsed.ShowCitations);
+        Assert.True(parsed.ShowFeedback);
+    }
+
     private sealed class StubEmbeddingProvider : IEmbeddingProvider
     {
         public Task<float[]?> EmbedAsync(string text, string? modelOverride = null, string? baseUrlOverride = null, CancellationToken ct = default)

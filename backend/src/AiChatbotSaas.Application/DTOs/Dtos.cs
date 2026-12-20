@@ -34,7 +34,19 @@ public sealed record BotWidgetDesignDto(
     string HeaderStyle = "gradient",
     string AccentColor = "#0ea5e9",
     int BorderRadius = 18,
-    bool ShowPoweredBy = true);
+    bool ShowPoweredBy = true,
+    string FontFamily = "system",
+    string? CustomFontName = null,
+    string FontSize = "md",
+    int GradientAngle = 135,
+    string BubbleStyle = "rounded",
+    string ChatWallpaper = "clean",
+    string PanelWidth = "standard",
+    string? HeaderSubtitle = null,
+    string? InputPlaceholder = null,
+    string? PoweredByText = null,
+    bool ShowCitations = true,
+    bool ShowFeedback = true);
 
 public sealed record BotConfigDto(
     Guid Id,

@@ -2,6 +2,7 @@ using System.Text.Json;
 using AiChatbotSaas.Api.Helpers;
 using AiChatbotSaas.Application.DTOs;
 using AiChatbotSaas.Application.Interfaces;
+using AiChatbotSaas.Application.Services;
 using AiChatbotSaas.Domain.Entities;
 using AiChatbotSaas.Domain.Enums;
 using AiChatbotSaas.Infrastructure.Data;
@@ -125,7 +126,7 @@ public sealed class BotsController : ControllerBase
             return BadRequest(new { message = "Custom mascot/logo image is too large (max ~250 KB)." });
         bot.LogoUrl = logoTrimmed;
         if (req.WidgetDesign != null)
-            bot.WidgetThemeJson = SerializeWidgetDesign(req.WidgetDesign);
+            bot.WidgetThemeJson = WidgetDesignSerializer.Serialize(req.WidgetDesign);
         bot.WhatsAppNumber = string.IsNullOrWhiteSpace(req.WhatsAppNumber) ? null : req.WhatsAppNumber.Trim();
         bot.SupportEmail = string.IsNullOrWhiteSpace(req.SupportEmail) ? null : req.SupportEmail.Trim();
         bot.AllowedOrigins = string.IsNullOrWhiteSpace(req.AllowedOrigins) ? "localhost" : req.AllowedOrigins.Trim();
@@ -223,39 +224,6 @@ public sealed class BotsController : ControllerBase
             includeProviderDetails && !string.IsNullOrWhiteSpace(b.ProviderApiKey),
             b.ContextWindowTokens, b.MaxRetrievedChunks, b.Temperature,
             b.EnableSemanticCache, b.SemanticCacheThreshold, b.EnableLeadCapture,
-            b.IsActive, b.UpdatedAtUtc, ParseWidgetDesign(b.WidgetThemeJson));
-    }
-
-    internal static BotWidgetDesignDto ParseWidgetDesign(string? json)
-    {
-        if (string.IsNullOrWhiteSpace(json) || json.Trim() == "{}")
-            return new BotWidgetDesignDto();
-
-        try
-        {
-            var parsed = JsonSerializer.Deserialize<BotWidgetDesignDto>(json, new JsonSerializerOptions(JsonSerializerDefaults.Web));
-            return parsed ?? new BotWidgetDesignDto();
-        }
-        catch
-        {
-            return new BotWidgetDesignDto();
-        }
-    }
-
-    private static string SerializeWidgetDesign(BotWidgetDesignDto d)
-    {
-        var clean = new BotWidgetDesignDto(
-            MascotType: d.MascotType is "icon" or "custom" or "robot" or "spark" or "owl" or "fox" ? d.MascotType : "icon",
-            LauncherAnimation: d.LauncherAnimation is "none" or "float" or "pulse" or "wiggle" ? d.LauncherAnimation : "float",
-            LauncherShape: d.LauncherShape is "circle" or "rounded" or "pill" ? d.LauncherShape : "circle",
-            LauncherSize: d.LauncherSize is "sm" or "md" or "lg" ? d.LauncherSize : "md",
-            LauncherText: string.IsNullOrWhiteSpace(d.LauncherText) ? null : d.LauncherText.Trim()[..Math.Min(28, d.LauncherText.Trim().Length)],
-            GreetingBadge: string.IsNullOrWhiteSpace(d.GreetingBadge) ? null : d.GreetingBadge.Trim()[..Math.Min(80, d.GreetingBadge.Trim().Length)],
-            PanelStyle: d.PanelStyle is "modern" or "dark" or "glass" ? d.PanelStyle : "modern",
-            HeaderStyle: d.HeaderStyle is "solid" or "gradient" ? d.HeaderStyle : "gradient",
-            AccentColor: string.IsNullOrWhiteSpace(d.AccentColor) ? "#0ea5e9" : d.AccentColor.Trim()[..Math.Min(24, d.AccentColor.Trim().Length)],
-            BorderRadius: Math.Clamp(d.BorderRadius, 8, 28),
-            ShowPoweredBy: d.ShowPoweredBy);
-        return JsonSerializer.Serialize(clean, new JsonSerializerOptions(JsonSerializerDefaults.Web));
+            b.IsActive, b.UpdatedAtUtc, WidgetDesignSerializer.Parse(b.WidgetThemeJson));
     }
 }

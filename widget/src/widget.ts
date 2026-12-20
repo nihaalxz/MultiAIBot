@@ -17,6 +17,18 @@
 		accentColor: string;
 		borderRadius: number;
 		showPoweredBy: boolean;
+		fontFamily: string;
+		customFontName?: string | null;
+		fontSize: 'sm' | 'md' | 'lg';
+		gradientAngle: number;
+		bubbleStyle: 'rounded' | 'pill' | 'sharp';
+		chatWallpaper: 'clean' | 'dots' | 'mesh' | 'gradient';
+		panelWidth: 'compact' | 'standard' | 'wide';
+		headerSubtitle?: string | null;
+		inputPlaceholder?: string | null;
+		poweredByText?: string | null;
+		showCitations: boolean;
+		showFeedback: boolean;
 	}
 
 	interface PublicWidgetConfig {
@@ -173,36 +185,86 @@
 		return escapeHtml((config?.companyName || 'AI').slice(0, 2).toUpperCase());
 	}
 
+	let loadedFontKey = '';
+
+	function ensureGoogleFont(fontName: string | null | undefined) {
+		if (!fontName || fontName === 'system') return;
+		const clean = fontName.replace(/[^a-zA-Z0-9 \-]/g, '').trim();
+		if (!clean || loadedFontKey === clean) return;
+		loadedFontKey = clean;
+		const id = `tx-gfont-${clean.toLowerCase().replace(/\s+/g, '-')}`;
+		if (document.getElementById(id)) return;
+		const link = document.createElement('link');
+		link.id = id;
+		link.rel = 'stylesheet';
+		link.href = `https://fonts.googleapis.com/css2?family=${encodeURIComponent(clean)}:wght@400;500;600;700&display=swap`;
+		document.head.appendChild(link);
+	}
+
 	function render() {
 		const primary = config?.primaryColor || '#2563eb';
+		const rawD = config?.widgetDesign;
 		const design: WidgetDesign = {
-			mascotType: config?.widgetDesign?.mascotType || (config?.logoUrl ? 'custom' : 'icon'),
-			launcherAnimation: config?.widgetDesign?.launcherAnimation || 'float',
-			launcherShape: config?.widgetDesign?.launcherShape || 'circle',
-			launcherSize: config?.widgetDesign?.launcherSize || 'md',
-			launcherText: config?.widgetDesign?.launcherText ?? null,
-			greetingBadge: config?.widgetDesign?.greetingBadge ?? null,
-			panelStyle: config?.widgetDesign?.panelStyle || 'modern',
-			headerStyle: config?.widgetDesign?.headerStyle || 'gradient',
-			accentColor: config?.widgetDesign?.accentColor || '#0ea5e9',
-			borderRadius: config?.widgetDesign?.borderRadius || 18,
-			showPoweredBy: config?.widgetDesign?.showPoweredBy ?? true
+			mascotType: rawD?.mascotType || (config?.logoUrl ? 'custom' : 'icon'),
+			launcherAnimation: rawD?.launcherAnimation || 'float',
+			launcherShape: rawD?.launcherShape || 'circle',
+			launcherSize: rawD?.launcherSize || 'md',
+			launcherText: rawD?.launcherText ?? null,
+			greetingBadge: rawD?.greetingBadge ?? null,
+			panelStyle: rawD?.panelStyle || 'modern',
+			headerStyle: rawD?.headerStyle || 'gradient',
+			accentColor: rawD?.accentColor || '#0ea5e9',
+			borderRadius: rawD?.borderRadius || 18,
+			showPoweredBy: rawD?.showPoweredBy ?? true,
+			fontFamily: rawD?.fontFamily || 'system',
+			customFontName: rawD?.customFontName ?? null,
+			fontSize: rawD?.fontSize || 'md',
+			gradientAngle: rawD?.gradientAngle || 135,
+			bubbleStyle: rawD?.bubbleStyle || 'rounded',
+			chatWallpaper: rawD?.chatWallpaper || 'clean',
+			panelWidth: rawD?.panelWidth || 'standard',
+			headerSubtitle: rawD?.headerSubtitle ?? null,
+			inputPlaceholder: rawD?.inputPlaceholder ?? null,
+			poweredByText: rawD?.poweredByText ?? null,
+			showCitations: rawD?.showCitations ?? true,
+			showFeedback: rawD?.showFeedback ?? true
 		};
+
+		const selectedFont = design.fontFamily === 'custom'
+			? (design.customFontName || '').trim()
+			: design.fontFamily;
+		ensureGoogleFont(selectedFont);
+		const safeFontCss = selectedFont && selectedFont !== 'system'
+			? `"${selectedFont.replace(/"/g, '')}", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`
+			: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+		const baseFontPx = design.fontSize === 'lg' ? '14px' : design.fontSize === 'sm' ? '12px' : '13px';
 
 		const isLeft = config?.widgetPosition === 'bottom-left';
 		const sideCss = isLeft ? 'left: 20px;' : 'right: 20px;';
 		const sizePx = design.launcherSize === 'lg' ? 68 : design.launcherSize === 'sm' ? 50 : 58;
 		const isPill = design.launcherShape === 'pill' && !isOpen && !!(design.launcherText || '').trim();
 		const launcherRadius = design.launcherShape === 'rounded' ? '18px' : '999px';
-		const headerBg = design.headerStyle === 'gradient'
-			? `linear-gradient(135deg, ${primary}, ${design.accentColor})`
-			: primary;
+		const panelW = design.panelWidth === 'wide' ? '435px' : design.panelWidth === 'compact' ? '355px' : '390px';
+		const bubbleRadius = design.bubbleStyle === 'pill' ? '20px' : design.bubbleStyle === 'sharp' ? '8px' : '14px';
+
+		const fillBg = design.headerStyle === 'gradient'
+			? `background-color: ${primary}; background-image: linear-gradient(${design.gradientAngle}deg, ${primary} 0%, ${design.accentColor} 100%);`
+			: `background-color: ${primary}; background-image: none;`;
 
 		const isDark = design.panelStyle === 'dark';
 		const isGlass = design.panelStyle === 'glass';
 		const panelBg = isDark ? '#0f172a' : isGlass ? 'rgba(255,255,255,0.88)' : '#ffffff';
 		const panelBorder = isDark ? 'rgba(148,163,184,0.22)' : '#e2e8f0';
-		const bodyBg = isDark ? '#0b1220' : isGlass ? 'rgba(248,250,252,0.72)' : '#f8fafc';
+		const bodyBase = isDark ? '#0b1220' : isGlass ? 'rgba(248,250,252,0.72)' : '#f8fafc';
+		const dotColor = isDark ? 'rgba(148,163,184,0.16)' : 'rgba(15,23,42,0.08)';
+		const bodyWallpaperCss = design.chatWallpaper === 'dots'
+			? `background-color: ${bodyBase}; background-image: radial-gradient(${dotColor} 1.2px, transparent 1.2px); background-size: 16px 16px;`
+			: design.chatWallpaper === 'mesh'
+				? `background-color: ${bodyBase}; background-image: radial-gradient(circle at 12% 14%, ${primary}1c 0%, transparent 48%), radial-gradient(circle at 88% 85%, ${design.accentColor}1c 0%, transparent 50%);`
+				: design.chatWallpaper === 'gradient'
+					? `background-color: ${bodyBase}; background-image: linear-gradient(${design.gradientAngle}deg, ${primary}14 0%, ${design.accentColor}14 100%);`
+					: `background-color: ${bodyBase};`;
+
 		const botBubbleBg = isDark ? '#1e293b' : '#ffffff';
 		const botBubbleText = isDark ? '#f1f5f9' : '#0f172a';
 		const botBubbleBorder = isDark ? 'rgba(148,163,184,0.2)' : '#e2e8f0';
@@ -216,8 +278,8 @@
 
 		shadow.innerHTML = `
       <style>
-        :host { all: initial; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-        * { box-sizing: border-box; }
+        :host { all: initial; font-family: ${safeFontCss}; }
+        * { box-sizing: border-box; font-family: inherit; }
         @keyframes tx-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
         @keyframes tx-pulse { 0% { box-shadow: 0 0 0 0 ${primary}66, 0 10px 25px rgba(15,23,42,0.28); } 70% { box-shadow: 0 0 0 14px ${primary}00, 0 10px 25px rgba(15,23,42,0.28); } 100% { box-shadow: 0 0 0 0 ${primary}00, 0 10px 25px rgba(15,23,42,0.28); } }
         @keyframes tx-wiggle { 0%, 82%, 100% { transform: rotate(0deg); } 86% { transform: rotate(-9deg) scale(1.04); } 90% { transform: rotate(9deg) scale(1.04); } 94% { transform: rotate(-5deg); } }
@@ -231,7 +293,7 @@
           position: fixed; bottom: 20px; ${sideCss} z-index: 2147483000;
           height: ${sizePx}px; ${isPill ? 'padding: 0 18px 0 12px; gap: 9px; width: auto;' : `width: ${sizePx}px; padding: 0;`}
           border-radius: ${launcherRadius}; border: none;
-          background: ${headerBg}; color: #fff; cursor: pointer;
+          ${fillBg} color: #fff; cursor: pointer;
           box-shadow: 0 10px 25px rgba(15,23,42,0.28);
           display: flex; align-items: center; justify-content: center;
           transition: transform 0.2s ease, box-shadow 0.2s ease;
@@ -242,7 +304,7 @@
         .launcher.anim-wiggle { animation: tx-wiggle 4.2s ease-in-out infinite; }
         .launcher:hover { transform: translateY(-2px) scale(1.04); animation-play-state: paused; }
         .launcher-img { width: ${isPill ? `${sizePx - 16}px` : '100%'}; height: ${isPill ? `${sizePx - 16}px` : '100%'}; object-fit: cover; border-radius: ${isPill ? '999px' : '0'}; }
-        .launcher-label { font-size: 13px; font-weight: 700; white-space: nowrap; letter-spacing: -0.01em; }
+        .launcher-label { font-size: ${baseFontPx}; font-weight: 700; white-space: nowrap; letter-spacing: -0.01em; }
         .greeting-pill {
           position: fixed; bottom: ${sizePx + 30}px; ${sideCss} z-index: 2147482999;
           background: ${isDark ? '#1e293b' : '#ffffff'}; color: ${isDark ? '#f8fafc' : '#0f172a'};
@@ -256,14 +318,14 @@
         }
         .panel {
           position: fixed; bottom: ${panelBottom}px; ${sideCss} z-index: 2147483000;
-          width: min(390px, calc(100vw - 24px)); height: min(580px, calc(100vh - ${panelBottom + 24}px));
+          width: min(${panelW}, calc(100vw - 24px)); height: min(580px, calc(100vh - ${panelBottom + 24}px));
           background: ${panelBg}; ${isGlass ? 'backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);' : ''}
           border: 1px solid ${panelBorder}; border-radius: ${design.borderRadius}px;
           box-shadow: 0 20px 50px rgba(15,23,42,0.24);
           display: ${isOpen ? 'flex' : 'none'}; flex-direction: column; overflow: hidden;
         }
         .header {
-          background: ${headerBg}; color: #fff; padding: 14px 16px;
+          ${fillBg} color: #fff; padding: 14px 16px;
           display: flex; align-items: center; justify-content: space-between; gap: 10px;
         }
         .header-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
@@ -282,16 +344,16 @@
         }
         .icon-btn:hover { background: rgba(255,255,255,0.28); }
         .body {
-          flex: 1; overflow-y: auto; padding: 14px; background: ${bodyBg};
+          flex: 1; overflow-y: auto; padding: 14px; ${bodyWallpaperCss}
           display: flex; flex-direction: column; gap: 10px;
         }
         .msg-row { display: flex; flex-direction: column; max-width: 86%; }
         .msg-row.visitor { align-self: flex-end; align-items: flex-end; }
         .msg-row.assistant, .msg-row.humanagent { align-self: flex-start; align-items: flex-start; }
         .bubble {
-          padding: 10px 13px; border-radius: 14px; font-size: 13px; line-height: 1.48; word-break: break-word;
+          padding: 10px 13px; border-radius: ${bubbleRadius}; font-size: ${baseFontPx}; line-height: 1.48; word-break: break-word;
         }
-        .visitor .bubble { background: ${primary}; color: #fff; border-bottom-right-radius: 4px; }
+        .visitor .bubble { ${fillBg} color: #fff; border-bottom-right-radius: 4px; }
         .assistant .bubble, .humanagent .bubble {
           background: ${botBubbleBg}; color: ${botBubbleText}; border: 1px solid ${botBubbleBorder}; border-bottom-left-radius: 4px;
         }
@@ -311,7 +373,7 @@
         .starters { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
         .starter-btn {
           background: ${botBubbleBg}; border: 1px solid ${inputBorder}; border-radius: 999px; padding: 6px 11px;
-          font-size: 11px; color: ${botBubbleText}; cursor: pointer; text-align: left;
+          font-size: 11.5px; color: ${botBubbleText}; cursor: pointer; text-align: left;
         }
         .starter-btn:hover { border-color: ${primary}; color: ${primary}; }
         .lead-card {
@@ -324,7 +386,7 @@
           background: ${inputBg}; color: ${inputText};
         }
         .lead-submit {
-          background: ${primary}; color: #fff; border: none; border-radius: 8px; padding: 8px; font-size: 12px; font-weight: 600; cursor: pointer;
+          ${fillBg} color: #fff; border: none; border-radius: 8px; padding: 8px; font-size: 12px; font-weight: 600; cursor: pointer;
         }
         .footer {
           padding: 10px 12px; background: ${footerBg}; border-top: 1px solid ${panelBorder};
@@ -333,12 +395,12 @@
         .input-row { display: flex; gap: 8px; align-items: center; }
         .chat-input {
           flex: 1; padding: 10px 12px; border: 1px solid ${inputBorder}; border-radius: 12px;
-          font-size: 13px; outline: none; color: ${inputText}; background: ${inputBg};
+          font-size: ${baseFontPx}; outline: none; color: ${inputText}; background: ${inputBg};
         }
         .chat-input:focus { border-color: ${primary}; }
         .send-btn {
-          background: ${primary}; color: #fff; border: none; border-radius: 12px;
-          padding: 10px 14px; font-size: 13px; font-weight: 600; cursor: pointer;
+          ${fillBg} color: #fff; border: none; border-radius: 12px;
+          padding: 10px 14px; font-size: ${baseFontPx}; font-weight: 600; cursor: pointer;
         }
         .send-btn:disabled { opacity: 0.55; cursor: not-allowed; }
         .powered { font-size: 10px; color: #94a3b8; display: flex; justify-content: space-between; align-items: center; }
@@ -364,7 +426,7 @@
             </div>
             <div style="min-width:0">
               <div class="title">${escapeHtml(config?.botName || 'Support Assistant')}</div>
-              <div class="subtitle"><span class="dot"></span> ${escapeHtml(config?.companyName || 'Online')}</div>
+              <div class="subtitle"><span class="dot"></span> ${escapeHtml(design.headerSubtitle || config?.companyName || 'Online')}</div>
             </div>
           </div>
           <div class="header-actions">
@@ -377,14 +439,14 @@
           ${messages.map((m, idx) => {
 			const isRtl = config?.supportRtlAuto && ARABIC_RE.test(m.content);
 			const dirAttr = isRtl ? 'dir="rtl"' : '';
-			const citesHtml = (m.citations && m.citations.length > 0)
+			const citesHtml = (design.showCitations && m.citations && m.citations.length > 0)
 				? `<div class="citations">${m.citations.map((c) => c.url
 					? `<a class="cite-chip" href="${escapeHtml(c.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(c.title)}</a>`
 					: `<span class="cite-chip">${escapeHtml(c.title)}</span>`
 				).join('')}</div>`
 				: '';
 
-			const fbHtml = (m.role === 'assistant' && m.id)
+			const fbHtml = (design.showFeedback && m.role === 'assistant' && m.id)
 				? `<div class="feedback-bar">
                     <button class="fb-btn ${m.feedback === 'ThumbsUp' ? 'active' : ''}" data-fb-idx="${idx}" data-val="true">👍</button>
                     <button class="fb-btn ${m.feedback === 'ThumbsDown' ? 'active' : ''}" data-fb-idx="${idx}" data-val="false">👎</button>
@@ -417,12 +479,12 @@
 
         <form class="footer" id="chat-form">
           <div class="input-row">
-            <input class="chat-input" id="chat-input" placeholder="Ask a question..." ${isStreaming ? 'disabled' : ''} autocomplete="off" />
+            <input class="chat-input" id="chat-input" placeholder="${escapeHtml(design.inputPlaceholder || 'Ask a question...')}" ${isStreaming ? 'disabled' : ''} autocomplete="off" />
             <button class="send-btn" type="submit" ${isStreaming ? 'disabled' : ''}>Send</button>
           </div>
           ${design.showPoweredBy || config?.whatsAppNumber ? `
             <div class="powered">
-              <span>${design.showPoweredBy ? 'AI Support Assistant' : ''}</span>
+              <span>${design.showPoweredBy ? escapeHtml(design.poweredByText || 'AI Support Assistant') : ''}</span>
               ${config?.whatsAppNumber
 				? `<a class="wa-link" href="https://wa.me/${escapeHtml(config.whatsAppNumber.replace(/[^0-9]/g, ''))}" target="_blank" rel="noopener noreferrer">WhatsApp Support ↗</a>`
 				: ''}
