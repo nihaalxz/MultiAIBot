@@ -46,7 +46,13 @@
 		AlertCircle,
 		Loader2,
 		Copy,
-		Check
+		Check,
+		Eye,
+		EyeOff,
+		SlidersHorizontal,
+		KeyRound,
+		Sparkles,
+		Globe
 	} from 'lucide-svelte';
 
 	interface TenantUserSummary {
@@ -79,8 +85,9 @@
 	}
 
 	const tenantId = $derived($page.params.id);
+	const initialTab = $page.url.searchParams.get('tab');
 
-	let activeTab = $state($page.url.searchParams.get('tab') === 'ai' ? 'ai' : 'account');
+	let activeTab = $state(initialTab === 'ai' ? 'ai' : initialTab === 'bots' ? 'bots' : 'account');
 	let loading = $state(true);
 	let errorMsg = $state('');
 	let detail = $state<TenantDetail | null>(null);
@@ -100,6 +107,7 @@
 	let selectedBotId = $state('');
 	let aiForm = $state<BotConfig | null>(null);
 	let aiApiKey = $state('');
+	let showApiKey = $state(false);
 	let clearApiKey = $state(false);
 	let customModel = $state(false);
 	let savingAi = $state(false);
@@ -153,8 +161,54 @@
 		selectedBotId = b.id;
 		aiForm = { ...b };
 		aiApiKey = '';
+		showApiKey = false;
 		clearApiKey = false;
 		customModel = false;
+	}
+
+	function setProvider(nextProv: 'Ollama' | 'OpenAiCompatible') {
+		if (!aiForm || aiForm.chatProvider === nextProv) return;
+		aiForm.chatProvider = nextProv;
+		customModel = false;
+		if (
+			nextProv === 'OpenAiCompatible' &&
+			OLLAMA_PRESETS.some((p) => p.value === aiForm!.chatModelName)
+		) {
+			aiForm.chatModelName = 'gemini-3.5-flash-lite';
+			aiForm.providerBaseUrl = resolveCloudPresetBaseUrl(
+				'gemini-3.5-flash-lite',
+				aiForm.providerBaseUrl
+			);
+		} else if (
+			nextProv === 'Ollama' &&
+			CLOUD_PRESETS.some((p) => p.value === aiForm!.chatModelName)
+		) {
+			aiForm.chatModelName = 'gemma3:4b';
+			if (
+				CLOUD_PRESETS.some(
+					(p) => p.baseUrl.toLowerCase() === (aiForm!.providerBaseUrl || '').trim().toLowerCase()
+				)
+			) {
+				aiForm.providerBaseUrl = '';
+			}
+		}
+	}
+
+	function applyPlanPreset(tier: 'Starter' | 'Growth' | 'Enterprise') {
+		editPlan = tier;
+		if (tier === 'Starter') {
+			editQuota = 1500;
+			editMaxBots = 1;
+			editMaxSources = 25;
+		} else if (tier === 'Growth') {
+			editQuota = 10000;
+			editMaxBots = 3;
+			editMaxSources = 100;
+		} else {
+			editQuota = 100000;
+			editMaxBots = 10;
+			editMaxSources = 500;
+		}
 	}
 
 	async function loadDetail() {
@@ -249,7 +303,7 @@
 				bots: detail.bots.map((b) => (b.id === updated.id ? updated : b))
 			};
 			selectBot(updated);
-			aiMsg = 'AI model & credentials saved for this bot.';
+			aiMsg = `Saved AI & capabilities for ${updated.name}.`;
 		} catch (err: any) {
 			aiErr = true;
 			aiMsg = err?.message || 'Failed to save AI configuration.';
@@ -291,7 +345,7 @@
 </script>
 
 <div class="max-w-6xl mx-auto space-y-6">
-	<!-- Top Back Link & Title -->
+	<!-- Breadcrumb & Workspace Header -->
 	<div class="space-y-3">
 		<a
 			href="/tenants"
@@ -302,53 +356,51 @@
 		</a>
 
 		{#if detail}
-			<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+			<div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 rounded-2xl border border-border bg-card p-5 apple-shadow">
 				<div class="flex items-center gap-3.5 min-w-0">
-					<div class="size-11 rounded-2xl bg-fuchsia-500/12 text-fuchsia-600 dark:text-fuchsia-400 flex items-center justify-center shrink-0">
-						<Building2 class="size-5" />
+					<div class="size-12 rounded-2xl bg-fuchsia-500/12 text-fuchsia-600 dark:text-fuchsia-400 flex items-center justify-center shrink-0">
+						<Building2 class="size-5.5" />
 					</div>
-					<div class="min-w-0">
-						<h1 class="text-2xl font-semibold tracking-tight text-foreground truncate">
-							{detail.name}
-						</h1>
-						<p class="text-xs text-muted-foreground font-mono truncate">
-							{detail.slug} &bull; Created {new Date(detail.createdAtUtc).toLocaleDateString()}
-						</p>
+					<div class="min-w-0 space-y-1">
+						<div class="flex flex-wrap items-center gap-2">
+							<h1 class="text-xl font-semibold tracking-tight text-foreground truncate">
+								{detail.name}
+							</h1>
+							<Badge variant="outline" class="text-[11px]">{detail.planTier}</Badge>
+							<Badge variant={detail.isActive ? 'success' : 'destructive'} class="text-[11px]">
+								{detail.isActive ? 'Active' : 'Suspended'}
+							</Badge>
+						</div>
+						<div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+							<span class="font-mono">{detail.slug}</span>
+							<span>&bull;</span>
+							<span>Created {new Date(detail.createdAtUtc).toLocaleDateString()}</span>
+							<span>&bull;</span>
+							<button
+								type="button"
+								onclick={() => copyText('tid', detail!.id)}
+								class="inline-flex items-center gap-1 font-mono text-[11px] hover:text-foreground cursor-pointer"
+								title="Copy Tenant ID"
+							>
+								<span>ID: {detail.id.slice(0, 8)}...</span>
+								{#if copiedField === 'tid'}
+									<Check class="size-3 text-emerald" />
+								{:else}
+									<Copy class="size-3" />
+								{/if}
+							</button>
+						</div>
 					</div>
 				</div>
 
 				<div class="flex flex-wrap items-center gap-2 shrink-0">
-					<Badge variant="outline" class="px-3 py-1 text-xs">{detail.planTier} Plan</Badge>
-					<Badge variant={detail.isActive ? 'success' : 'destructive'} class="px-3 py-1 text-xs">
-						{detail.isActive ? 'Active' : 'Suspended'}
-					</Badge>
-					<Button
-						type="button"
-						variant={activeTab === 'ai' ? 'secondary' : 'outline'}
-						size="sm"
-						onclick={() => (activeTab = 'ai')}
-						class="h-8 text-xs"
-					>
-						<Cpu class="size-3.5 text-indigo-600 dark:text-indigo-400" />
-						<span>Configure AI</span>
-					</Button>
-					<Button
-						href="/bots?tenantId={detail.id}"
-						variant="outline"
-						size="sm"
-						class="h-8 text-xs"
-					>
+					<Button href="/bots?tenantId={detail.id}" variant="outline" size="sm" class="h-9 text-xs">
 						<Bot class="size-3.5 text-emerald" />
-						<span>Bots &amp; Embed</span>
+						<span>Bots &amp; Widget Design</span>
 					</Button>
-					<Button
-						href="/knowledge?tenantId={detail.id}"
-						variant="outline"
-						size="sm"
-						class="h-8 text-xs"
-					>
+					<Button href="/knowledge?tenantId={detail.id}" variant="outline" size="sm" class="h-9 text-xs">
 						<BookOpen class="size-3.5 text-violet-600 dark:text-violet-400" />
-						<span>Setup Knowledge</span>
+						<span>Knowledge &amp; FAQs</span>
 					</Button>
 					<Button
 						type="button"
@@ -356,7 +408,7 @@
 						size="sm"
 						disabled={togglingStatus}
 						onclick={toggleStatus}
-						class="h-8 text-xs {detail.isActive
+						class="h-9 text-xs {detail.isActive
 							? 'text-rose-600 hover:text-rose-700 hover:bg-rose-500/10 hover:border-rose-500/30'
 							: 'text-emerald hover:text-emerald hover:bg-emerald/10 hover:border-emerald/30'}"
 					>
@@ -389,7 +441,9 @@
 				<CardContent class="pt-5 space-y-2.5">
 					<div class="flex items-center justify-between text-xs text-muted-foreground font-medium">
 						<span>Monthly Messages</span>
-						<MessageSquare class="size-4 text-brand" />
+						<span class="size-7 rounded-lg bg-brand/10 text-brand flex items-center justify-center">
+							<MessageSquare class="size-3.5" />
+						</span>
 					</div>
 					<div class="flex items-baseline gap-1.5">
 						<span class="text-2xl font-semibold tabular-nums text-foreground">
@@ -400,21 +454,23 @@
 						</span>
 					</div>
 					<Progress value={detail.messagesThisMonth} max={detail.monthlyMessageQuota} indicatorClass="bg-brand" />
-					<div class="text-[11px] text-muted-foreground tabular-nums">{quotaPct}% quota used</div>
+					<div class="text-[11px] text-muted-foreground tabular-nums">{quotaPct}% monthly quota used</div>
 				</CardContent>
 			</Card>
 
 			<Card>
 				<CardContent class="pt-5 space-y-2.5">
 					<div class="flex items-center justify-between text-xs text-muted-foreground font-medium">
-						<span>Configured Bots</span>
-						<Bot class="size-4 text-emerald" />
+						<span>Chatbots</span>
+						<span class="size-7 rounded-lg bg-emerald-500/12 text-emerald flex items-center justify-center">
+							<Bot class="size-3.5" />
+						</span>
 					</div>
 					<div class="text-2xl font-semibold tabular-nums text-foreground">
 						{detail.bots.length} <span class="text-xs font-normal text-muted-foreground">/ {detail.maxBots} max</span>
 					</div>
 					<div class="text-xs text-muted-foreground truncate">
-						{detail.bots[0] ? `${detail.bots[0].chatProvider} • ${detail.bots[0].chatModelName}` : 'No bots'}
+						{detail.bots[0] ? `${detail.bots[0].chatProvider} • ${detail.bots[0].chatModelName}` : 'No bots created'}
 					</div>
 				</CardContent>
 			</Card>
@@ -423,7 +479,9 @@
 				<CardContent class="pt-5 space-y-2.5">
 					<div class="flex items-center justify-between text-xs text-muted-foreground font-medium">
 						<span>Knowledge Base</span>
-						<Database class="size-4 text-violet-600 dark:text-violet-400" />
+						<span class="size-7 rounded-lg bg-violet-500/12 text-violet-600 dark:text-violet-400 flex items-center justify-center">
+							<Database class="size-3.5" />
+						</span>
 					</div>
 					<div class="text-2xl font-semibold tabular-nums text-foreground">
 						{detail.totalKnowledgeSources} <span class="text-xs font-normal text-muted-foreground">/ {detail.maxKnowledgeSources} max</span>
@@ -438,28 +496,34 @@
 				<CardContent class="pt-5 space-y-2.5">
 					<div class="flex items-center justify-between text-xs text-muted-foreground font-medium">
 						<span>Conversations &amp; Leads</span>
-						<Users class="size-4 text-amber-600 dark:text-amber-400" />
+						<span class="size-7 rounded-lg bg-amber-500/12 text-amber-600 dark:text-amber-400 flex items-center justify-center">
+							<Users class="size-3.5" />
+						</span>
 					</div>
 					<div class="text-2xl font-semibold tabular-nums text-foreground">
 						{detail.totalConversations.toLocaleString()}
 					</div>
 					<div class="text-xs text-muted-foreground tabular-nums">
-						{detail.leadsCaptured.toLocaleString()} leads &bull; {detail.users.length} account users
+						{detail.leadsCaptured.toLocaleString()} leads &bull; {detail.users.length} workspace users
 					</div>
 				</CardContent>
 			</Card>
 		</div>
 
-		<!-- Tabs: Account Details & Configure AI -->
+		<!-- Main Workspace Management Tabs -->
 		<Tabs bind:value={activeTab} class="gap-5">
-			<TabsList class="grid w-full sm:w-auto sm:inline-grid grid-cols-2 h-auto p-1 gap-1">
+			<TabsList class="grid w-full sm:w-auto sm:inline-grid grid-cols-3 h-auto p-1 gap-1">
 				<TabsTrigger value="account" class="py-2 px-4 gap-2 text-xs">
 					<Building2 class="size-3.5 text-fuchsia-600 dark:text-fuchsia-400" />
-					<span>Account Details</span>
+					<span>Account &amp; Quotas</span>
 				</TabsTrigger>
 				<TabsTrigger value="ai" class="py-2 px-4 gap-2 text-xs">
 					<Cpu class="size-3.5 text-indigo-600 dark:text-indigo-400" />
-					<span>Configure AI</span>
+					<span>AI &amp; Capabilities</span>
+				</TabsTrigger>
+				<TabsTrigger value="bots" class="py-2 px-4 gap-2 text-xs">
+					<Bot class="size-3.5 text-emerald" />
+					<span>Bots ({detail.bots.length})</span>
 				</TabsTrigger>
 			</TabsList>
 
@@ -467,11 +531,11 @@
 			<TabsContent value="account">
 				<div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
 					<Card class="lg:col-span-5">
-						<CardHeader>
-							<CardTitle>Workspace &amp; Quota Settings</CardTitle>
-							<CardDescription>Manage plan limits, company name, and workspace status.</CardDescription>
+						<CardHeader class="border-b border-border/60 pb-4">
+							<CardTitle>Workspace &amp; Quota Limits</CardTitle>
+							<CardDescription>Configure client name, plan allowance, and account status.</CardDescription>
 						</CardHeader>
-						<CardContent>
+						<CardContent class="pt-5">
 							<form onsubmit={saveAccount} class="space-y-4">
 								{#if accountMsg}
 									<div
@@ -488,13 +552,28 @@
 									</div>
 								{/if}
 
-								<div class="space-y-1.5">
+								<div class="flex flex-col gap-1.5">
 									<Label for="td-name">Company Name</Label>
 									<Input id="td-name" bind:value={editName} required />
 								</div>
 
-								<div class="space-y-1.5">
-									<Label for="td-plan">Plan Tier</Label>
+								<div class="flex flex-col gap-1.5">
+									<div class="flex items-center justify-between gap-2">
+										<Label for="td-plan">Plan Tier</Label>
+										<div class="flex items-center gap-1">
+											{#each ['Starter', 'Growth', 'Enterprise'] as tier}
+												<button
+													type="button"
+													onclick={() => applyPlanPreset(tier as 'Starter' | 'Growth' | 'Enterprise')}
+													class="px-2 py-0.5 rounded-md text-[10px] font-medium border transition-colors cursor-pointer {editPlan === tier
+														? 'border-brand bg-brand/10 text-brand'
+														: 'border-border bg-muted/40 text-muted-foreground hover:text-foreground'}"
+												>
+													{tier}
+												</button>
+											{/each}
+										</div>
+									</div>
 									<Select id="td-plan" bind:value={editPlan}>
 										<option value="Starter">Starter</option>
 										<option value="Growth">Growth</option>
@@ -502,52 +581,34 @@
 									</Select>
 								</div>
 
-								<div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-									<div class="space-y-1.5">
-										<Label for="td-quota">Monthly Msg Quota</Label>
-										<Input id="td-quota" type="number" min={100} bind:value={editQuota} />
+								<div class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-start">
+									<div class="flex flex-col gap-1.5">
+										<Label for="td-quota">Msg Quota / mo</Label>
+										<Input id="td-quota" type="number" min={100} bind:value={editQuota} class="font-mono text-xs" />
 									</div>
-									<div class="space-y-1.5">
+									<div class="flex flex-col gap-1.5">
 										<Label for="td-bots">Max Bots</Label>
-										<Input id="td-bots" type="number" min={1} bind:value={editMaxBots} />
+										<Input id="td-bots" type="number" min={1} bind:value={editMaxBots} class="font-mono text-xs" />
 									</div>
-									<div class="space-y-1.5">
+									<div class="flex flex-col gap-1.5">
 										<Label for="td-sources">Max Sources</Label>
-										<Input id="td-sources" type="number" min={5} bind:value={editMaxSources} />
+										<Input id="td-sources" type="number" min={5} bind:value={editMaxSources} class="font-mono text-xs" />
 									</div>
 								</div>
 
-								<div class="flex items-center justify-between pt-1">
+								<div class="flex items-center justify-between gap-4 rounded-xl bg-muted/35 border border-border/60 px-3.5 py-2.5">
 									<div class="space-y-0.5">
 										<Label for="td-active" class="text-[13px] font-medium cursor-pointer">
 											Workspace Active
 										</Label>
 										<p class="text-[11px] text-muted-foreground">
-											Suspended workspaces pause login and chat widgets.
+											Paused workspaces disable login and widgets.
 										</p>
 									</div>
 									<Switch id="td-active" bind:checked={editActive} />
 								</div>
 
-								<Separator />
-
-								<div class="flex items-center justify-between gap-2 text-xs">
-									<span class="text-muted-foreground">Tenant ID</span>
-									<button
-										type="button"
-										onclick={() => copyText('tid', detail!.id)}
-										class="inline-flex items-center gap-1.5 font-mono text-[11px] text-foreground hover:text-brand cursor-pointer"
-									>
-										<span class="truncate max-w-[190px]">{detail.id}</span>
-										{#if copiedField === 'tid'}
-											<Check class="size-3.5 text-emerald" />
-										{:else}
-											<Copy class="size-3.5 text-muted-foreground" />
-										{/if}
-									</button>
-								</div>
-
-								<div class="pt-2 flex justify-end">
+								<div class="pt-2 flex justify-end border-t border-border/60">
 									<Button type="submit" disabled={savingAccount}>
 										{#if savingAccount}
 											<Loader2 class="size-4 animate-spin" />
@@ -562,15 +623,14 @@
 					</Card>
 
 					<Card class="lg:col-span-7 overflow-hidden">
-						<CardHeader>
+						<CardHeader class="border-b border-border/60 pb-4">
 							<CardTitle>Workspace Users ({detail.users.length})</CardTitle>
-							<CardDescription>Accounts with access to this client's dashboard.</CardDescription>
+							<CardDescription>Client user accounts with access to this dashboard.</CardDescription>
 						</CardHeader>
 						<Table>
 							<TableHeader>
 								<TableRow class="hover:bg-transparent">
-									<TableHead>Name</TableHead>
-									<TableHead>Email</TableHead>
+									<TableHead>User</TableHead>
 									<TableHead>Role</TableHead>
 									<TableHead>Status</TableHead>
 									<TableHead>Joined</TableHead>
@@ -579,8 +639,22 @@
 							<TableBody>
 								{#each detail.users as u}
 									<TableRow>
-										<TableCell class="font-medium text-foreground">{u.fullName}</TableCell>
-										<TableCell class="text-xs text-muted-foreground">{u.email}</TableCell>
+										<TableCell>
+											<div class="font-medium text-foreground">{u.fullName}</div>
+											<button
+												type="button"
+												onclick={() => copyText(`email_${u.id}`, u.email)}
+												class="inline-flex items-center gap-1 text-[11px] text-muted-foreground hover:text-brand cursor-pointer"
+												title="Copy email"
+											>
+												<span>{u.email}</span>
+												{#if copiedField === `email_${u.id}`}
+													<Check class="size-3 text-emerald" />
+												{:else}
+													<Copy class="size-3 opacity-60" />
+												{/if}
+											</button>
+										</TableCell>
 										<TableCell>
 											<Badge variant="outline">{u.role}</Badge>
 										</TableCell>
@@ -595,7 +669,7 @@
 									</TableRow>
 								{:else}
 									<TableRow>
-										<TableCell colspan={5} class="py-8 text-center text-xs text-muted-foreground">
+										<TableCell colspan={4} class="py-10 text-center text-xs text-muted-foreground">
 											No users found for this workspace.
 										</TableCell>
 									</TableRow>
@@ -606,99 +680,121 @@
 				</div>
 			</TabsContent>
 
-			<!-- Tab 2: Configure AI -->
-			<TabsContent value="ai">
-				<Card>
-					<CardHeader>
-						<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-							<div class="flex items-center gap-3">
-								<div class="size-9 rounded-xl bg-indigo-500/12 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
-									<Cpu class="size-4" />
-								</div>
-								<div>
-									<CardTitle>AI Model, Credentials &amp; Capabilities</CardTitle>
-									<CardDescription>
-										Assign the AI provider, chat model, embeddings, API keys, and capabilities for {detail.name}'s bots.
-									</CardDescription>
-								</div>
+			<!-- Tab 2: AI & Capabilities -->
+			<TabsContent value="ai" class="space-y-5">
+				{#if !aiForm}
+					<Card>
+						<CardContent class="py-12 text-center space-y-3">
+							<div class="size-10 mx-auto rounded-2xl bg-indigo-500/12 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
+								<Bot class="size-5" />
 							</div>
-
-							{#if detail.bots.length > 0}
-								<div class="w-full sm:w-64">
+							<div class="text-sm font-semibold text-foreground">No chatbots in this workspace yet</div>
+							<p class="text-xs text-muted-foreground">Create a chatbot first to assign AI models and credentials.</p>
+							<Button href="/bots?tenantId={detail.id}" size="sm">Open Bots &amp; Sandbox</Button>
+						</CardContent>
+					</Card>
+				{:else}
+					<!-- Bot Selector Banner -->
+					<Card class="bg-card/80">
+						<CardContent class="py-3.5 px-5 flex flex-col md:flex-row md:items-center justify-between gap-3">
+							<div class="flex flex-wrap items-center gap-3 min-w-0">
+								<div class="w-full sm:w-72">
 									<Select
 										value={selectedBotId}
 										onchange={(e) => {
 											const id = (e.currentTarget as HTMLSelectElement).value;
 											const found = detail!.bots.find((b) => b.id === id);
 											if (found) selectBot(found);
+											aiMsg = '';
 										}}
+										aria-label="Select bot to configure"
 									>
 										{#each detail.bots as b}
 											<option value={b.id}>{b.name} ({b.companyName})</option>
 										{/each}
 									</Select>
 								</div>
-							{/if}
-						</div>
-					</CardHeader>
 
-					<CardContent>
-						{#if !aiForm}
-							<div class="py-8 text-center text-xs text-muted-foreground">
-								This client workspace has no chatbots yet.
+								<button
+									type="button"
+									onclick={() => copyText('wkey', aiForm!.publicWidgetKey)}
+									class="inline-flex items-center gap-1.5 rounded-lg bg-muted/60 border border-border/70 px-2.5 py-1.5 text-[11px] font-mono text-foreground hover:border-brand cursor-pointer"
+									title="Copy Widget Key"
+								>
+									<span>{aiForm.publicWidgetKey}</span>
+									{#if copiedField === 'wkey'}
+										<Check class="size-3 text-emerald" />
+									{:else}
+										<Copy class="size-3 text-muted-foreground" />
+									{/if}
+								</button>
+
+								<Badge variant={aiForm.isActive ? 'success' : 'destructive'}>
+									{aiForm.isActive ? 'Bot Active' : 'Bot Paused'}
+								</Badge>
 							</div>
-						{:else}
-							<form onsubmit={saveAi} class="space-y-5">
-								{#if aiMsg}
-									<div
-										class="flex items-center gap-2 rounded-xl border px-3.5 py-2.5 text-xs font-medium {aiErr
-											? 'border-rose-500/25 bg-rose-500/10 text-rose-700 dark:text-rose-400'
-											: 'border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'}"
-									>
-										{#if aiErr}
-											<AlertCircle class="size-4 shrink-0" />
-										{:else}
-											<CheckCircle2 class="size-4 shrink-0" />
-										{/if}
-										<span>{aiMsg}</span>
-									</div>
-								{/if}
 
-								<div class="flex flex-wrap items-center justify-between gap-2 p-3.5 rounded-xl bg-muted/40 border border-border/70 text-xs">
-									<div>
-										<span class="text-muted-foreground">Widget Key:</span>
-										<code class="ml-1.5 font-mono text-foreground">{aiForm.publicWidgetKey}</code>
-									</div>
-									<Badge variant={aiForm.isActive ? 'success' : 'destructive'}>
-										{aiForm.isActive ? 'Bot Active' : 'Bot Paused'}
-									</Badge>
-								</div>
+							<div class="flex items-center gap-2 shrink-0 text-xs">
+								<Button href="/bots?tenantId={detail.id}" variant="ghost" size="sm" class="h-8 text-xs">
+									Edit Widget &amp; Prompts &rarr;
+								</Button>
+							</div>
+						</CardContent>
+					</Card>
 
-								<div class="grid grid-cols-1 sm:grid-cols-3 gap-4 items-start">
-									<div class="flex flex-col gap-1.5">
-										<Label for="dai-prov">Provider</Label>
-										<Select
-											id="dai-prov"
-											value={aiForm.chatProvider}
-											onchange={(e) => {
-												if (!aiForm) return;
-												const nextProv = (e.currentTarget as HTMLSelectElement).value;
-												aiForm.chatProvider = nextProv;
-												customModel = false;
-												if (nextProv === 'OpenAiCompatible' && OLLAMA_PRESETS.some((p) => p.value === aiForm!.chatModelName)) {
-													aiForm.chatModelName = 'gemini-3.5-flash-lite';
-													aiForm.providerBaseUrl = resolveCloudPresetBaseUrl('gemini-3.5-flash-lite', aiForm.providerBaseUrl);
-												} else if (nextProv === 'Ollama' && CLOUD_PRESETS.some((p) => p.value === aiForm!.chatModelName)) {
-													aiForm.chatModelName = 'gemma3:4b';
-													if (CLOUD_PRESETS.some((p) => p.baseUrl.toLowerCase() === (aiForm!.providerBaseUrl || '').trim().toLowerCase())) {
-														aiForm.providerBaseUrl = '';
-													}
-												}
-											}}
+					{#if aiMsg}
+						<div
+							class="flex items-center gap-2 rounded-xl border px-4 py-3 text-xs font-medium {aiErr
+								? 'border-rose-500/25 bg-rose-500/10 text-rose-700 dark:text-rose-400'
+								: 'border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'}"
+						>
+							{#if aiErr}
+								<AlertCircle class="size-4 shrink-0" />
+							{:else}
+								<CheckCircle2 class="size-4 shrink-0" />
+							{/if}
+							<span>{aiMsg}</span>
+						</div>
+					{/if}
+
+					<form onsubmit={saveAi} class="space-y-5">
+						<div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+							<!-- Left: Provider, Model & Credentials -->
+							<Card class="lg:col-span-7">
+								<CardHeader class="border-b border-border/60 pb-4">
+									<div class="flex items-center gap-2.5">
+										<div class="size-8 rounded-xl bg-indigo-500/12 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
+											<KeyRound class="size-4" />
+										</div>
+										<div>
+											<CardTitle>AI Provider &amp; API Credentials</CardTitle>
+											<CardDescription>Route requests to local Ollama or hosted Gemini / OpenAI / Groq.</CardDescription>
+										</div>
+									</div>
+								</CardHeader>
+								<CardContent class="pt-5 space-y-4">
+									<!-- Provider Toggle Cards -->
+									<div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+										<button
+											type="button"
+											onclick={() => setProvider('Ollama')}
+											class="rounded-xl border p-3 text-left transition-all cursor-pointer {aiForm.chatProvider === 'Ollama'
+												? 'border-brand bg-brand/8 ring-2 ring-brand/20'
+												: 'border-border bg-muted/20 hover:bg-accent/50'}"
 										>
-											<option value="Ollama">Ollama (Local / VPS)</option>
-											<option value="OpenAiCompatible">OpenAI / Gemini / Groq</option>
-										</Select>
+											<div class="text-xs font-semibold text-foreground">Ollama (Local / VPS)</div>
+											<div class="text-[11px] text-muted-foreground mt-0.5">Private self-hosted models ($0 API cost)</div>
+										</button>
+										<button
+											type="button"
+											onclick={() => setProvider('OpenAiCompatible')}
+											class="rounded-xl border p-3 text-left transition-all cursor-pointer {aiForm.chatProvider === 'OpenAiCompatible'
+												? 'border-brand bg-brand/8 ring-2 ring-brand/20'
+												: 'border-border bg-muted/20 hover:bg-accent/50'}"
+										>
+											<div class="text-xs font-semibold text-foreground">Cloud API (Gemini / OpenAI)</div>
+											<div class="text-[11px] text-muted-foreground mt-0.5">Fast hosted models via API key</div>
+										</button>
 									</div>
 
 									<div class="flex flex-col gap-1.5">
@@ -715,8 +811,14 @@
 													customModel = false;
 													aiForm.chatModelName = val;
 													if (aiForm.chatProvider === 'OpenAiCompatible') {
-														aiForm.providerBaseUrl = resolveCloudPresetBaseUrl(val, aiForm.providerBaseUrl);
-													} else if ((val === 'gemma3:4b' || val === 'qwen2.5:7b') && aiForm.contextWindowTokens < 4096) {
+														aiForm.providerBaseUrl = resolveCloudPresetBaseUrl(
+															val,
+															aiForm.providerBaseUrl
+														);
+													} else if (
+														(val === 'gemma3:4b' || val === 'qwen2.5:7b') &&
+														aiForm.contextWindowTokens < 4096
+													) {
 														aiForm.contextWindowTokens = 4096;
 													}
 												}
@@ -729,89 +831,51 @@
 										</Select>
 									</div>
 
-									<div class="flex flex-col gap-1.5">
-										<Label for="dai-ctx">Context Window</Label>
-										<Select
-											id="dai-ctx"
-											value={String(aiForm.contextWindowTokens)}
-											onchange={(e) => {
-												if (aiForm) aiForm.contextWindowTokens = Number((e.currentTarget as HTMLSelectElement).value);
-											}}
-										>
-											<option value="2048">2048 (Fast / Light)</option>
-											<option value="4096">4096 (Recommended 7B)</option>
-											<option value="8192">8192 (Large Docs)</option>
-										</Select>
-									</div>
-								</div>
-
-								{#if selectedAiDropdown === '__custom__'}
-									<div class="space-y-1.5">
-										<Label for="dai-model-custom">Custom Model Tag</Label>
-										<Input
-											id="dai-model-custom"
-											bind:value={aiForm.chatModelName}
-											placeholder="e.g. qwen2.5:14b or gemini-3.5-pro"
-											class="font-mono text-xs"
-										/>
-									</div>
-								{/if}
-
-								{#if aiForm.chatProvider === 'Ollama'}
-									<div class="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-muted/40 border border-border/70 px-3.5 py-2 text-[11px]">
-										{#if ollamaHealthy === false}
-											<span class="text-amber-600 dark:text-amber-400 font-medium">
-												Ollama is unreachable — check Ollama service or Provider Base URL.
-											</span>
-										{:else if isModelInstalled(aiForm.chatModelName)}
-											<span class="inline-flex items-center gap-1.5 text-emerald font-medium">
-												<span class="size-1.5 rounded-full bg-emerald"></span>
-												<span><code>{aiForm.chatModelName}</code> is installed and ready in Ollama.</span>
-											</span>
-										{:else}
-											<span class="text-amber-600 dark:text-amber-400 font-medium">
-												Not pulled locally yet — run: <code class="font-mono bg-muted px-1.5 py-0.5 rounded">ollama pull {aiForm.chatModelName}</code>
-											</span>
-										{/if}
-									</div>
-								{/if}
-
-								<div class="grid grid-cols-1 sm:grid-cols-3 gap-4 items-start">
-									<div class="flex flex-col gap-1.5">
-										<Label for="dai-embed">Embedding Model</Label>
-										<Select id="dai-embed" bind:value={aiForm.embeddingModelName}>
-											{#each EMBEDDING_PRESETS as emb}
-												<option value={emb.value}>{emb.label}</option>
-											{/each}
-											{#if !EMBEDDING_PRESETS.some((e) => e.value === aiForm!.embeddingModelName)}
-												<option value={aiForm.embeddingModelName}>{aiForm.embeddingModelName}</option>
-											{/if}
-										</Select>
-									</div>
-									<div class="flex flex-col gap-1.5">
-										<Label for="dai-chunks">Max Retrieved Chunks</Label>
-										<Input id="dai-chunks" type="number" min={1} max={10} bind:value={aiForm.maxRetrievedChunks} class="font-mono text-xs" />
-									</div>
-									<div class="flex flex-col gap-1.5">
-										<Label for="dai-temp">Temperature (0.0 – 1.0)</Label>
-										<Input id="dai-temp" type="number" step="0.1" min={0} max={1} bind:value={aiForm.temperature} class="font-mono text-xs" />
-									</div>
-								</div>
-
-								<div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-start">
-									<div class="flex flex-col gap-1.5">
-										<div class="min-h-4 flex items-center">
-											<Label for="dai-url">Provider Base URL Override</Label>
+									{#if selectedAiDropdown === '__custom__'}
+										<div class="flex flex-col gap-1.5">
+											<Label for="dai-model-custom">Custom Model Tag</Label>
+											<Input
+												id="dai-model-custom"
+												bind:value={aiForm.chatModelName}
+												placeholder="e.g. qwen2.5:14b or gemini-3.5-flash-lite"
+												class="font-mono text-xs"
+											/>
 										</div>
+									{/if}
+
+									{#if aiForm.chatProvider === 'Ollama'}
+										<div class="rounded-xl bg-muted/40 border border-border/70 px-3.5 py-2 text-[11px]">
+											{#if ollamaHealthy === false}
+												<span class="text-amber-600 dark:text-amber-400 font-medium">
+													Local Ollama unreachable from this panel — verify server Ollama URL or Base URL override.
+												</span>
+											{:else if isModelInstalled(aiForm.chatModelName)}
+												<span class="inline-flex items-center gap-1.5 text-emerald font-medium">
+													<span class="size-1.5 rounded-full bg-emerald"></span>
+													<span><code>{aiForm.chatModelName}</code> is installed and ready.</span>
+												</span>
+											{:else}
+												<span class="text-amber-600 dark:text-amber-400 font-medium">
+													Not pulled locally yet — run: <code class="font-mono bg-muted px-1.5 py-0.5 rounded">ollama pull {aiForm.chatModelName}</code>
+												</span>
+											{/if}
+										</div>
+									{/if}
+
+									<div class="flex flex-col gap-1.5">
+										<Label for="dai-url">Provider Base URL Override</Label>
 										<Input
 											id="dai-url"
 											bind:value={aiForm.providerBaseUrl}
-											placeholder="Optional (e.g. https://generativelanguage.googleapis.com/v1beta/openai)"
+											placeholder={aiForm.chatProvider === 'OpenAiCompatible'
+												? 'https://generativelanguage.googleapis.com/v1beta/openai'
+												: 'Optional (leave blank for default server Ollama)'}
 											class="font-mono text-xs"
 										/>
 									</div>
+
 									<div class="flex flex-col gap-1.5">
-										<div class="min-h-4 flex items-center justify-between gap-2">
+										<div class="flex items-center justify-between gap-2">
 											<Label for="dai-key">Provider API Key</Label>
 											{#if aiForm.hasProviderApiKey}
 												<label class="inline-flex items-center gap-1.5 text-[11px] leading-none text-muted-foreground cursor-pointer">
@@ -820,15 +884,30 @@
 												</label>
 											{/if}
 										</div>
-										<Input
-											id="dai-key"
-											type="password"
-											bind:value={aiApiKey}
-											disabled={clearApiKey}
-											placeholder={aiForm.hasProviderApiKey
-												? '•••••••••••••••• (saved — enter new key to replace)'
-												: 'Paste Provider API Key'}
-										/>
+										<div class="relative flex items-center">
+											<Input
+												id="dai-key"
+												type={showApiKey ? 'text' : 'password'}
+												bind:value={aiApiKey}
+												disabled={clearApiKey}
+												placeholder={aiForm.hasProviderApiKey
+													? '•••••••••••••••• (saved — enter new key to replace)'
+													: 'Paste Provider API Key'}
+												class="pr-10 font-mono text-xs"
+											/>
+											<button
+												type="button"
+												onclick={() => (showApiKey = !showApiKey)}
+												class="absolute right-2.5 text-muted-foreground hover:text-foreground cursor-pointer"
+												aria-label={showApiKey ? 'Hide API key' : 'Show API key'}
+											>
+												{#if showApiKey}
+													<EyeOff class="size-4" />
+												{:else}
+													<Eye class="size-4" />
+												{/if}
+											</button>
+										</div>
 										{#if aiForm.hasProviderApiKey}
 											{#if clearApiKey}
 												<p class="text-[11px] text-amber-600 dark:text-amber-400">
@@ -837,67 +916,245 @@
 											{:else}
 												<p class="inline-flex items-center gap-1.5 text-[11px] text-emerald font-medium">
 													<CheckCircle2 class="size-3.5 shrink-0" />
-													<span>API key is saved on server (hidden for security — leave blank to keep).</span>
+													<span>API key is saved on server (leave blank to keep unchanged).</span>
 												</p>
 											{/if}
 										{/if}
 									</div>
-								</div>
+								</CardContent>
+							</Card>
 
-								<Separator />
-
-								<div class="space-y-3">
-									<div class="flex items-center justify-between gap-4">
-										<div class="space-y-0.5">
-											<Label for="dai-cache" class="text-[13px] font-medium text-foreground cursor-pointer">
-												Semantic Answer Cache (KVM4 Fast Mode)
-											</Label>
-											<p class="text-[11px] text-muted-foreground">
-												Serve similar repeat questions instantaneously without LLM inference.
-											</p>
+							<!-- Right: RAG Tuning & Capabilities -->
+							<div class="lg:col-span-5 space-y-5">
+								<Card>
+									<CardHeader class="border-b border-border/60 pb-4">
+										<div class="flex items-center gap-2.5">
+											<div class="size-8 rounded-xl bg-sky-500/12 text-sky-600 dark:text-sky-400 flex items-center justify-center shrink-0">
+												<SlidersHorizontal class="size-4" />
+											</div>
+											<div>
+												<CardTitle>RAG &amp; Generation Tuning</CardTitle>
+												<CardDescription>Context length, retrieval count, and creativity.</CardDescription>
+											</div>
 										</div>
-										<Switch id="dai-cache" bind:checked={aiForm.enableSemanticCache} />
+									</CardHeader>
+									<CardContent class="pt-5 space-y-4">
+										<div class="flex flex-col gap-1.5">
+											<Label for="dai-embed">Embedding Model</Label>
+											<Select id="dai-embed" bind:value={aiForm.embeddingModelName}>
+												{#each EMBEDDING_PRESETS as emb}
+													<option value={emb.value}>{emb.label}</option>
+												{/each}
+												{#if !EMBEDDING_PRESETS.some((e) => e.value === aiForm!.embeddingModelName)}
+													<option value={aiForm.embeddingModelName}>{aiForm.embeddingModelName}</option>
+												{/if}
+											</Select>
+										</div>
+
+										<div class="grid grid-cols-2 gap-3 items-start">
+											<div class="flex flex-col gap-1.5">
+												<Label for="dai-ctx">Context Window</Label>
+												<Select
+													id="dai-ctx"
+													value={String(aiForm.contextWindowTokens)}
+													onchange={(e) => {
+														if (aiForm) aiForm.contextWindowTokens = Number((e.currentTarget as HTMLSelectElement).value);
+													}}
+												>
+													<option value="2048">2048 (Light)</option>
+													<option value="4096">4096 (Balanced)</option>
+													<option value="8192">8192 (Large)</option>
+												</Select>
+											</div>
+											<div class="flex flex-col gap-1.5">
+												<Label for="dai-chunks">Max Chunks (1–10)</Label>
+												<Input id="dai-chunks" type="number" min={1} max={10} bind:value={aiForm.maxRetrievedChunks} class="font-mono text-xs" />
+											</div>
+										</div>
+
+										<div class="flex flex-col gap-1.5">
+											<div class="flex items-center justify-between text-xs">
+												<Label for="dai-temp">Temperature</Label>
+												<span class="font-mono text-muted-foreground tabular-nums">
+													{Number(aiForm.temperature).toFixed(1)} ({aiForm.temperature <= 0.3 ? 'Factual' : aiForm.temperature <= 0.6 ? 'Balanced' : 'Creative'})
+												</span>
+											</div>
+											<input
+												id="dai-temp"
+												type="range"
+												step="0.1"
+												min={0}
+												max={1}
+												bind:value={aiForm.temperature}
+												class="h-8 w-full accent-brand cursor-pointer"
+											/>
+										</div>
+									</CardContent>
+								</Card>
+
+								<Card>
+									<CardHeader class="border-b border-border/60 pb-4">
+										<div class="flex items-center gap-2.5">
+											<div class="size-8 rounded-xl bg-emerald-500/12 text-emerald flex items-center justify-center shrink-0">
+												<Sparkles class="size-4" />
+											</div>
+											<div>
+												<CardTitle>Bot Capabilities</CardTitle>
+												<CardDescription>Caching, lead capture, and RTL formatting.</CardDescription>
+											</div>
+										</div>
+									</CardHeader>
+									<CardContent class="pt-4 space-y-3.5">
+										<div class="flex items-center justify-between gap-4">
+											<div class="space-y-0.5">
+												<Label for="dai-cache" class="text-[13px] font-medium text-foreground cursor-pointer">
+													Semantic Answer Cache
+												</Label>
+												<p class="text-[11px] text-muted-foreground">
+													Serve repeat questions instantly without LLM cost.
+												</p>
+											</div>
+											<Switch id="dai-cache" bind:checked={aiForm.enableSemanticCache} />
+										</div>
+
+										<Separator />
+
+										<div class="flex items-center justify-between gap-4">
+											<div class="space-y-0.5">
+												<Label for="dai-lead" class="text-[13px] font-medium text-foreground cursor-pointer">
+													Enable Lead Capture
+												</Label>
+												<p class="text-[11px] text-muted-foreground">
+													Offer callback / contact form on low confidence.
+												</p>
+											</div>
+											<Switch id="dai-lead" bind:checked={aiForm.enableLeadCapture} />
+										</div>
+
+										<Separator />
+
+										<div class="flex items-center justify-between gap-4">
+											<div class="space-y-0.5">
+												<Label for="dai-rtl" class="text-[13px] font-medium text-foreground cursor-pointer">
+													Arabic Auto-RTL
+												</Label>
+												<p class="text-[11px] text-muted-foreground">
+													Auto-switch chat bubble direction for RTL scripts.
+												</p>
+											</div>
+											<Switch id="dai-rtl" bind:checked={aiForm.supportRtlAuto} />
+										</div>
+									</CardContent>
+								</Card>
+							</div>
+						</div>
+
+						<div class="flex items-center justify-end gap-3 pt-1">
+							<Button type="submit" disabled={savingAi}>
+								{#if savingAi}
+									<Loader2 class="size-4 animate-spin" />
+									<span>Saving AI Settings...</span>
+								{:else}
+									<span>Save AI &amp; Capabilities</span>
+								{/if}
+							</Button>
+						</div>
+					</form>
+				{/if}
+			</TabsContent>
+
+			<!-- Tab 3: Bots Overview -->
+			<TabsContent value="bots">
+				{#if detail.bots.length === 0}
+					<Card>
+						<CardContent class="py-12 text-center space-y-3">
+							<div class="size-10 mx-auto rounded-2xl bg-emerald-500/12 text-emerald flex items-center justify-center">
+								<Bot class="size-5" />
+							</div>
+							<div class="text-sm font-semibold text-foreground">No chatbots created yet</div>
+							<p class="text-xs text-muted-foreground">Create a bot for {detail.name} from Bots &amp; Live Sandbox.</p>
+							<Button href="/bots?tenantId={detail.id}" size="sm">Create Bot</Button>
+						</CardContent>
+					</Card>
+				{:else}
+					<div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+						{#each detail.bots as b}
+							<Card class="flex flex-col justify-between">
+								<CardHeader class="pb-3">
+									<div class="flex items-start justify-between gap-3">
+										<div class="flex items-center gap-3 min-w-0">
+											<div
+												class="size-10 rounded-xl text-white flex items-center justify-center shrink-0 shadow-xs"
+												style="background-color: {b.primaryColor || '#2563eb'}"
+											>
+												<Bot class="size-4.5" />
+											</div>
+											<div class="min-w-0">
+												<CardTitle class="text-base truncate">{b.name}</CardTitle>
+												<CardDescription class="truncate">{b.companyName}</CardDescription>
+											</div>
+										</div>
+										<Badge variant={b.isActive ? 'success' : 'destructive'}>
+											{b.isActive ? 'Active' : 'Paused'}
+										</Badge>
+									</div>
+								</CardHeader>
+								<CardContent class="space-y-3 pt-0">
+									<div class="grid grid-cols-2 gap-2 text-xs">
+										<div class="rounded-xl bg-muted/40 border border-border/60 p-2.5">
+											<div class="text-[10px] text-muted-foreground uppercase tracking-wider">Model</div>
+											<div class="font-mono font-medium text-foreground truncate mt-0.5">{b.chatModelName}</div>
+										</div>
+										<div class="rounded-xl bg-muted/40 border border-border/60 p-2.5">
+											<div class="text-[10px] text-muted-foreground uppercase tracking-wider">Widget Key</div>
+											<button
+												type="button"
+												onclick={() => copyText(`bkey_${b.id}`, b.publicWidgetKey)}
+												class="inline-flex items-center gap-1 font-mono text-[11px] text-foreground hover:text-brand truncate max-w-full mt-0.5 cursor-pointer"
+											>
+												<span class="truncate">{b.publicWidgetKey}</span>
+												{#if copiedField === `bkey_${b.id}`}
+													<Check class="size-3 text-emerald shrink-0" />
+												{:else}
+													<Copy class="size-3 text-muted-foreground shrink-0" />
+												{/if}
+											</button>
+										</div>
 									</div>
 
-									<div class="flex items-center justify-between gap-4">
-										<div class="space-y-0.5">
-											<Label for="dai-lead" class="text-[13px] font-medium text-foreground cursor-pointer">
-												Enable Lead Capture
-											</Label>
-											<p class="text-[11px] text-muted-foreground">
-												Prompt visitors for contact details when requesting follow-ups.
-											</p>
-										</div>
-										<Switch id="dai-lead" bind:checked={aiForm.enableLeadCapture} />
+									<div class="flex items-center gap-1.5 text-[11px] text-muted-foreground truncate">
+										<Globe class="size-3.5 shrink-0" />
+										<span class="truncate font-mono">{b.allowedOrigins || 'localhost'}</span>
 									</div>
 
-									<div class="flex items-center justify-between gap-4">
-										<div class="space-y-0.5">
-											<Label for="dai-rtl" class="text-[13px] font-medium text-foreground cursor-pointer">
-												Arabic Auto-RTL
-											</Label>
-											<p class="text-[11px] text-muted-foreground">
-												Automatically switch bubble layout direction for RTL messages.
-											</p>
-										</div>
-										<Switch id="dai-rtl" bind:checked={aiForm.supportRtlAuto} />
+									<div class="pt-2 border-t border-border/60 flex flex-wrap items-center gap-2">
+										<Button
+											type="button"
+											variant="outline"
+											size="sm"
+											class="h-8 text-xs"
+											onclick={() => {
+												selectBot(b);
+												activeTab = 'ai';
+											}}
+										>
+											<Cpu class="size-3.5 text-indigo-600 dark:text-indigo-400" />
+											<span>Configure AI</span>
+										</Button>
+										<Button href="/bots?tenantId={detail.id}" variant="outline" size="sm" class="h-8 text-xs">
+											<Bot class="size-3.5 text-emerald" />
+											<span>Widget &amp; Sandbox</span>
+										</Button>
+										<Button href="/knowledge?tenantId={detail.id}" variant="ghost" size="sm" class="h-8 text-xs">
+											<BookOpen class="size-3.5 text-violet-600 dark:text-violet-400" />
+											<span>Knowledge</span>
+										</Button>
 									</div>
-								</div>
-
-								<div class="pt-3 flex justify-end border-t border-border/60">
-									<Button type="submit" disabled={savingAi}>
-										{#if savingAi}
-											<Loader2 class="size-4 animate-spin" />
-											<span>Saving AI Settings...</span>
-										{:else}
-											<span>Save AI Configuration</span>
-										{/if}
-									</Button>
-								</div>
-							</form>
-						{/if}
-					</CardContent>
-				</Card>
+								</CardContent>
+							</Card>
+						{/each}
+					</div>
+				{/if}
 			</TabsContent>
 		</Tabs>
 	{/if}
