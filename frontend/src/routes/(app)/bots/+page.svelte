@@ -82,7 +82,9 @@
 		inputPlaceholder: null,
 		poweredByText: null,
 		showCitations: true,
-		showFeedback: true
+		showFeedback: true,
+		offsetX: 20,
+		offsetY: 20
 	});
 
 	const fontPresets = [
@@ -334,6 +336,8 @@
 						...design,
 						borderRadius: Number(design.borderRadius) || 18,
 						gradientAngle: Number(design.gradientAngle) || 135,
+						offsetX: Math.min(320, Math.max(0, Number(design.offsetX ?? 20))),
+						offsetY: Math.min(320, Math.max(0, Number(design.offsetY ?? 20))),
 						launcherText: design.launcherText?.trim() || null,
 						greetingBadge: design.greetingBadge?.trim() || null,
 						customFontName: design.customFontName?.trim() || null,
@@ -688,6 +692,10 @@
 										<Select id="bot-pos" bind:value={form.widgetPosition}>
 											<option value="bottom-right">Bottom Right</option>
 											<option value="bottom-left">Bottom Left</option>
+											<option value="middle-right">Middle Right</option>
+											<option value="middle-left">Middle Left</option>
+											<option value="top-right">Top Right</option>
+											<option value="top-left">Top Left</option>
 										</Select>
 									</div>
 									<div class="flex flex-col gap-1.5">
@@ -978,6 +986,116 @@
 											placeholder="e.g. Need help? Ask our AI!"
 											maxlength={80}
 										/>
+									</div>
+								</div>
+
+								<!-- Fine-Tuned Placement -->
+								<div class="rounded-xl border border-border/70 bg-muted/25 p-3.5 space-y-3.5">
+									<div class="flex flex-wrap items-center justify-between gap-2">
+										<div>
+											<div class="text-xs font-semibold text-foreground">Fine-Tuned Screen Placement</div>
+											<div class="text-[11px] text-muted-foreground">Anchor corner/edge and fine-tune pixel offsets to avoid overlapping site buttons.</div>
+										</div>
+										<div class="flex flex-wrap gap-1.5">
+											<button
+												type="button"
+												onclick={() => { design.offsetX = 20; design.offsetY = 20; }}
+												class="rounded-md border border-border bg-card px-2 py-1 text-[10px] font-medium text-foreground hover:bg-accent cursor-pointer"
+											>
+												Default (20, 20)
+											</button>
+											<button
+												type="button"
+												onclick={() => { design.offsetX = 20; design.offsetY = 92; }}
+												class="rounded-md border border-border bg-card px-2 py-1 text-[10px] font-medium text-foreground hover:bg-accent cursor-pointer"
+											>
+												Above Button (+92px Y)
+											</button>
+											<button
+												type="button"
+												onclick={() => { design.offsetX = 155; design.offsetY = 20; }}
+												class="rounded-md border border-border bg-card px-2 py-1 text-[10px] font-medium text-foreground hover:bg-accent cursor-pointer"
+											>
+												Beside Button (+155px X)
+											</button>
+										</div>
+									</div>
+
+									<div class="grid grid-cols-3 sm:grid-cols-6 gap-1.5">
+										{#each [
+											{ value: 'top-left', label: 'Top Left' },
+											{ value: 'top-right', label: 'Top Right' },
+											{ value: 'middle-left', label: 'Mid Left' },
+											{ value: 'middle-right', label: 'Mid Right' },
+											{ value: 'bottom-left', label: 'Bot Left' },
+											{ value: 'bottom-right', label: 'Bot Right' }
+										] as anchor}
+											<button
+												type="button"
+												onclick={() => {
+													if (form) form.widgetPosition = anchor.value as BotConfig['widgetPosition'];
+												}}
+												class="rounded-lg border px-2 py-1.5 text-[11px] font-medium transition-all cursor-pointer {form.widgetPosition === anchor.value
+													? 'border-brand bg-brand/10 text-foreground ring-1 ring-brand/30'
+													: 'border-border bg-card text-muted-foreground hover:text-foreground hover:bg-accent/40'}"
+											>
+												{anchor.label}
+											</button>
+										{/each}
+									</div>
+
+									<div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
+										<div class="space-y-1.5">
+											<div class="flex items-center justify-between gap-2">
+												<Label for="bot-ox" class="text-xs">
+													Horizontal Edge Offset ({form.widgetPosition.endsWith('-left') ? 'Left' : 'Right'})
+												</Label>
+												<div class="flex items-center gap-1">
+													<Input
+														id="bot-ox"
+														type="number"
+														min={0}
+														max={320}
+														bind:value={design.offsetX}
+														class="h-7 w-16 px-2 text-xs font-mono text-right"
+													/>
+													<span class="text-[11px] text-muted-foreground">px</span>
+												</div>
+											</div>
+											<input
+												type="range"
+												min={0}
+												max={320}
+												bind:value={design.offsetX}
+												class="w-full accent-brand cursor-pointer"
+											/>
+										</div>
+
+										<div class="space-y-1.5">
+											<div class="flex items-center justify-between gap-2">
+												<Label for="bot-oy" class="text-xs">
+													{form.widgetPosition.startsWith('middle-') ? 'Vertical Shift (20 = Center)' : `Vertical Edge Offset (${form.widgetPosition.startsWith('top-') ? 'Top' : 'Bottom'})`}
+												</Label>
+												<div class="flex items-center gap-1">
+													<Input
+														id="bot-oy"
+														type="number"
+														min={0}
+														max={320}
+														bind:value={design.offsetY}
+														class="h-7 w-16 px-2 text-xs font-mono text-right"
+													/>
+													<span class="text-[11px] text-muted-foreground">px</span>
+												</div>
+											</div>
+											<input
+												type="range"
+												min={0}
+												max={320}
+												bind:value={design.offsetY}
+												class="w-full accent-brand cursor-pointer"
+											/>
+										</div>
 									</div>
 								</div>
 
@@ -1393,13 +1511,35 @@
 						<div class="space-y-0.5 min-w-0">
 							<div class="text-xs font-semibold text-foreground">Mascot &amp; Launcher Preview</div>
 							<div class="text-[11px] text-muted-foreground">
-								{design.launcherAnimation === 'none' ? 'Static' : design.launcherAnimation} &bull; {design.launcherShape} &bull; {form.widgetPosition}
+								{design.launcherAnimation === 'none' ? 'Static' : design.launcherAnimation} &bull; {design.launcherShape} &bull; {form.widgetPosition} (X: {design.offsetX}px, Y: {design.offsetY}px)
 							</div>
-							{#if design.greetingBadge}
-								<div class="mt-2 inline-block rounded-xl border border-border bg-card px-3 py-1.5 text-[11px] font-medium text-foreground shadow-xs">
-									{design.greetingBadge}
+							<div class="mt-2 flex items-center gap-2.5">
+								<div class="relative w-24 h-14 rounded-lg border border-border bg-card overflow-hidden shrink-0">
+									<div class="h-2.5 w-full border-b border-border/60 bg-muted/50 flex items-center gap-0.5 px-1">
+										<span class="size-1 rounded-full bg-rose-400/70"></span>
+										<span class="size-1 rounded-full bg-amber-400/70"></span>
+										<span class="size-1 rounded-full bg-emerald-400/70"></span>
+									</div>
+									<span
+										class="absolute size-2.5 rounded-full bg-brand shadow-xs transition-all"
+										style="
+											{form.widgetPosition.endsWith('-left')
+												? `left: ${Math.min(72, Math.round((design.offsetX ?? 20) / 4))}px;`
+												: `right: ${Math.min(72, Math.round((design.offsetX ?? 20) / 4))}px;`}
+											{form.widgetPosition.startsWith('top-')
+												? `top: ${Math.min(40, 12 + Math.round((design.offsetY ?? 20) / 8))}px;`
+												: form.widgetPosition.startsWith('middle-')
+													? `top: ${Math.min(40, Math.max(12, 26 + Math.round(((design.offsetY ?? 20) - 20) / 10)))}px;`
+													: `bottom: ${Math.min(34, Math.round((design.offsetY ?? 20) / 8))}px;`}
+										"
+									></span>
 								</div>
-							{/if}
+								{#if design.greetingBadge}
+									<div class="inline-block rounded-xl border border-border bg-card px-3 py-1.5 text-[11px] font-medium text-foreground shadow-xs">
+										{design.greetingBadge}
+									</div>
+								{/if}
+							</div>
 						</div>
 
 						<div

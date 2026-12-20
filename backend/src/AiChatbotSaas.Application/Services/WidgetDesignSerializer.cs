@@ -69,6 +69,8 @@ public static class WidgetDesignSerializer
             InputPlaceholder: CleanText(d.InputPlaceholder, 60),
             PoweredByText: CleanText(d.PoweredByText, 40),
             ShowCitations: d.ShowCitations,
-            ShowFeedback: d.ShowFeedback);
+            ShowFeedback: d.ShowFeedback,
+            OffsetX: Math.Clamp(d.OffsetX, 0, 320),
+            OffsetY: Math.Clamp(d.OffsetY, 0, 320));
     }
 }

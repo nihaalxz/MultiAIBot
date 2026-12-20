@@ -100,6 +100,8 @@ export interface BotWidgetDesign {
 	poweredByText: string | null;
 	showCitations: boolean;
 	showFeedback: boolean;
+	offsetX: number;
+	offsetY: number;
 }
 
 export interface BotConfig {
@@ -112,7 +114,7 @@ export interface BotConfig {
 	fallbackMessage: string;
 	systemPersona: string;
 	primaryColor: string;
-	widgetPosition: 'bottom-right' | 'bottom-left';
+	widgetPosition: 'bottom-right' | 'bottom-left' | 'top-right' | 'top-left' | 'middle-right' | 'middle-left';
 	supportRtlAuto: boolean;
 	logoUrl: string | null;
 	whatsAppNumber: string | null;

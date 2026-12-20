@@ -46,7 +46,9 @@ public sealed record BotWidgetDesignDto(
     string? InputPlaceholder = null,
     string? PoweredByText = null,
     bool ShowCitations = true,
-    bool ShowFeedback = true);
+    bool ShowFeedback = true,
+    int OffsetX = 20,
+    int OffsetY = 20);
 
 public sealed record BotConfigDto(
     Guid Id,

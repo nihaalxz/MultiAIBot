@@ -29,6 +29,8 @@
 		poweredByText?: string | null;
 		showCitations: boolean;
 		showFeedback: boolean;
+		offsetX: number;
+		offsetY: number;
 	}
 
 	interface PublicWidgetConfig {
@@ -37,7 +39,7 @@
 		companyName: string;
 		welcomeMessage: string;
 		primaryColor: string;
-		widgetPosition: 'bottom-right' | 'bottom-left';
+		widgetPosition: 'bottom-right' | 'bottom-left' | 'top-right' | 'top-left' | 'middle-right' | 'middle-left';
 		supportRtlAuto: boolean;
 		logoUrl?: string | null;
 		whatsAppNumber?: string | null;
@@ -249,7 +251,9 @@
 			inputPlaceholder: rawD?.inputPlaceholder ?? null,
 			poweredByText: rawD?.poweredByText ?? null,
 			showCitations: rawD?.showCitations ?? true,
-			showFeedback: rawD?.showFeedback ?? true
+			showFeedback: rawD?.showFeedback ?? true,
+			offsetX: typeof rawD?.offsetX === 'number' ? rawD.offsetX : 20,
+			offsetY: typeof rawD?.offsetY === 'number' ? rawD.offsetY : 20
 		};
 
 		const selectedFont = design.fontFamily === 'custom'
@@ -261,13 +265,37 @@
 			: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
 		const baseFontPx = design.fontSize === 'lg' ? '14px' : design.fontSize === 'sm' ? '12px' : '13px';
 
-		const isLeft = config?.widgetPosition === 'bottom-left';
-		const sideCss = isLeft ? 'left: 20px;' : 'right: 20px;';
+		const pos = config?.widgetPosition || 'bottom-right';
+		const isLeft = pos.endsWith('-left');
+		const isTop = pos.startsWith('top-');
+		const isMiddle = pos.startsWith('middle-');
+		const ox = Math.min(320, Math.max(0, Number(design.offsetX ?? 20)));
+		const oy = Math.min(320, Math.max(0, Number(design.offsetY ?? 20)));
+		const xSide = isLeft ? 'left' : 'right';
 		const sizePx = design.launcherSize === 'lg' ? 68 : design.launcherSize === 'sm' ? 50 : 58;
 		const isPill = design.launcherShape === 'pill' && !isOpen && !!(design.launcherText || '').trim();
 		const launcherRadius = design.launcherShape === 'rounded' ? '18px' : '999px';
 		const panelW = design.panelWidth === 'wide' ? '435px' : design.panelWidth === 'compact' ? '355px' : '390px';
 		const bubbleRadius = design.bubbleStyle === 'pill' ? '20px' : design.bubbleStyle === 'sharp' ? '8px' : '14px';
+
+		const launcherPosCss = isTop
+			? `${xSide}: ${ox}px; top: ${oy}px;`
+			: isMiddle
+				? `${xSide}: ${ox}px; top: clamp(12px, calc(50% - ${Math.round(sizePx / 2)}px + ${oy - 20}px), calc(100vh - ${sizePx + 12}px));`
+				: `${xSide}: ${ox}px; bottom: ${oy}px;`;
+
+		const pillPosCss = isTop
+			? `${xSide}: max(12px, min(${ox}px, calc(100vw - 252px))); top: ${oy + sizePx + 10}px;`
+			: isMiddle
+				? `${xSide}: max(12px, min(${ox}px, calc(100vw - 252px))); top: clamp(12px, calc(50% + ${Math.round(sizePx / 2) + 8}px + ${oy - 20}px), calc(100vh - 56px));`
+				: `${xSide}: max(12px, min(${ox}px, calc(100vw - 252px))); bottom: ${oy + sizePx + 10}px;`;
+
+		const panelHExpr = 'min(580px, calc(100vh - 24px))';
+		const panelPosCss = isTop
+			? `${xSide}: max(12px, min(${ox}px, calc(100vw - ${panelW} - 12px))); top: clamp(12px, ${oy + sizePx + 12}px, calc(100vh - ${panelHExpr} - 12px));`
+			: isMiddle
+				? `${xSide}: max(12px, min(${ox}px, calc(100vw - ${panelW} - 12px))); bottom: 16px;`
+				: `${xSide}: max(12px, min(${ox}px, calc(100vw - ${panelW} - 12px))); bottom: clamp(12px, ${oy + sizePx + 12}px, calc(100vh - ${panelHExpr} - 12px));`;
 
 		const fillBg = design.headerStyle === 'gradient'
 			? `background-color: ${primary}; background-image: linear-gradient(${design.gradientAngle}deg, ${primary} 0%, ${design.accentColor} 100%);`
@@ -356,7 +384,6 @@
 		const isStandaloneCustomMascot = design.mascotType === 'custom' && Boolean(config?.logoUrl) && !isOpen && !isPill;
 		const lastVisitorIdx = messages.reduce((acc, msg, i) => (msg.role === 'visitor' ? i : acc), -1);
 		const animClass = !isOpen && design.launcherAnimation !== 'none' ? `anim-${design.launcherAnimation}` : '';
-		const panelBottom = sizePx + 32;
 
 		shadow.innerHTML = `
       <style>
@@ -372,7 +399,7 @@
         .tx-bob { animation: tx-bob 2.2s ease-in-out infinite; }
         .tx-twinkle { transform-box: fill-box; transform-origin: center; animation: tx-twinkle 2.8s ease-in-out infinite; }
         .launcher {
-          position: fixed; bottom: 20px; ${sideCss} z-index: 2147483000;
+          position: fixed; ${launcherPosCss} z-index: 2147483000;
           height: ${sizePx}px; ${isStandaloneCustomMascot
             ? `width: auto; max-width: ${Math.round(sizePx * 2.4)}px; padding: 0; border-radius: 0; background: transparent; box-shadow: none; overflow: visible;`
             : `${isPill ? 'padding: 0 18px 0 12px; gap: 9px; width: auto;' : `width: ${sizePx}px; padding: 0;`} border-radius: ${launcherRadius}; ${fillBg} box-shadow: 0 10px 25px rgba(15,23,42,0.28); overflow: hidden;`}
@@ -392,7 +419,7 @@
         }
         .launcher-label { font-size: ${baseFontPx}; font-weight: 700; white-space: nowrap; letter-spacing: -0.01em; }
         .greeting-pill {
-          position: fixed; bottom: ${sizePx + 30}px; ${sideCss} z-index: 2147482999;
+          position: fixed; ${pillPosCss} z-index: 2147482999;
           background: ${isDark ? '#1e293b' : '#ffffff'}; color: ${isDark ? '#f8fafc' : '#0f172a'};
           border: 1px solid ${panelBorder}; border-radius: 14px;
           padding: 9px 30px 9px 13px; font-size: 12.5px; font-weight: 500; max-width: 240px;
@@ -403,8 +430,8 @@
           color: #94a3b8; cursor: pointer; font-size: 12px; line-height: 1; padding: 2px 4px;
         }
         .panel {
-          position: fixed; bottom: ${panelBottom}px; ${sideCss} z-index: 2147483000;
-          width: min(${panelW}, calc(100vw - 24px)); height: min(580px, calc(100vh - ${panelBottom + 24}px));
+          position: fixed; ${panelPosCss} z-index: 2147483000;
+          width: min(${panelW}, calc(100vw - 24px)); height: ${panelHExpr};
           background: ${panelBg}; ${isGlass ? 'backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);' : ''}
           border: 1px solid ${panelBorder}; border-radius: ${design.borderRadius}px;
           box-shadow: 0 20px 50px rgba(15,23,42,0.24);

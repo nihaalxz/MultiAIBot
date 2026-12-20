@@ -184,6 +184,12 @@ public class CoreSaasTests
         Assert.Equal("whatsapp", wa.PanelStyle);
         Assert.Equal("instagram", ig.PanelStyle);
         Assert.Equal("imessage", im.PanelStyle);
+        Assert.Equal(20, parsed.OffsetX);
+        Assert.Equal(20, parsed.OffsetY);
+
+        var offset = WidgetDesignSerializer.Parse("""{"offsetX":0,"offsetY":92}""");
+        Assert.Equal(0, offset.OffsetX);
+        Assert.Equal(92, offset.OffsetY);
     }
 
     private sealed class StubEmbeddingProvider : IEmbeddingProvider
