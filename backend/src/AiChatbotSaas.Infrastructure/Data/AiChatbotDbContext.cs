@@ -21,6 +21,7 @@ public sealed class AiChatbotDbContext : DbContext
     public DbSet<Conversation> Conversations => Set<Conversation>();
     public DbSet<ChatMessage> ChatMessages => Set<ChatMessage>();
     public DbSet<Lead> Leads => Set<Lead>();
+    public DbSet<ChannelConnection> ChannelConnections => Set<ChannelConnection>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -141,9 +142,26 @@ public sealed class AiChatbotDbContext : DbContext
             e.ToTable("conversations");
             e.HasKey(x => x.Id);
             e.HasIndex(x => new { x.TenantId, x.BotConfigId, x.VisitorSessionId });
+            e.HasIndex(x => new { x.TenantId, x.BotConfigId, x.Channel, x.ExternalUserId });
             e.HasIndex(x => new { x.TenantId, x.LastMessageAtUtc });
             e.Property(x => x.VisitorSessionId).HasMaxLength(120).IsRequired();
+            e.Property(x => x.ExternalUserId).HasMaxLength(160);
             e.HasOne(x => x.BotConfig).WithMany(b => b.Conversations).HasForeignKey(x => x.BotConfigId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<ChannelConnection>(e =>
+        {
+            e.ToTable("channel_connections");
+            e.HasKey(x => x.Id);
+            e.HasIndex(x => new { x.Channel, x.ExternalAccountId }).IsUnique();
+            e.HasIndex(x => new { x.TenantId, x.BotConfigId, x.Channel });
+            e.Property(x => x.ExternalAccountId).HasMaxLength(160).IsRequired();
+            e.Property(x => x.DisplayHandle).HasMaxLength(160);
+            e.Property(x => x.AccessToken).HasMaxLength(1024).IsRequired();
+            e.Property(x => x.VerifyToken).HasMaxLength(160).IsRequired();
+            e.Property(x => x.AppSecret).HasMaxLength(256);
+            e.Property(x => x.LastError).HasMaxLength(1000);
+            e.HasOne(x => x.BotConfig).WithMany(b => b.ChannelConnections).HasForeignKey(x => x.BotConfigId).OnDelete(DeleteBehavior.Cascade);
         });
 
         modelBuilder.Entity<ChatMessage>(e =>

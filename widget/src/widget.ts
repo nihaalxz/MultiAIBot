@@ -31,6 +31,8 @@
 		showFeedback: boolean;
 		offsetX: number;
 		offsetY: number;
+		customX: number;
+		customY: number;
 	}
 
 	interface PublicWidgetConfig {
@@ -39,7 +41,7 @@
 		companyName: string;
 		welcomeMessage: string;
 		primaryColor: string;
-		widgetPosition: 'bottom-right' | 'bottom-left' | 'top-right' | 'top-left' | 'middle-right' | 'middle-left';
+		widgetPosition: 'bottom-right' | 'bottom-left' | 'top-right' | 'top-left' | 'middle-right' | 'middle-left' | 'custom';
 		supportRtlAuto: boolean;
 		logoUrl?: string | null;
 		whatsAppNumber?: string | null;
@@ -253,7 +255,9 @@
 			showCitations: rawD?.showCitations ?? true,
 			showFeedback: rawD?.showFeedback ?? true,
 			offsetX: typeof rawD?.offsetX === 'number' ? rawD.offsetX : 20,
-			offsetY: typeof rawD?.offsetY === 'number' ? rawD.offsetY : 20
+			offsetY: typeof rawD?.offsetY === 'number' ? rawD.offsetY : 20,
+			customX: typeof rawD?.customX === 'number' ? rawD.customX : 92,
+			customY: typeof rawD?.customY === 'number' ? rawD.customY : 88
 		};
 
 		const selectedFont = design.fontFamily === 'custom'
@@ -266,11 +270,14 @@
 		const baseFontPx = design.fontSize === 'lg' ? '14px' : design.fontSize === 'sm' ? '12px' : '13px';
 
 		const pos = config?.widgetPosition || 'bottom-right';
+		const isCustomPos = pos === 'custom';
 		const isLeft = pos.endsWith('-left');
 		const isTop = pos.startsWith('top-');
 		const isMiddle = pos.startsWith('middle-');
 		const ox = Math.min(320, Math.max(0, Number(design.offsetX ?? 20)));
 		const oy = Math.min(320, Math.max(0, Number(design.offsetY ?? 20)));
+		const cx = Math.min(100, Math.max(0, Number(design.customX ?? 92)));
+		const cy = Math.min(100, Math.max(0, Number(design.customY ?? 88)));
 		const xSide = isLeft ? 'left' : 'right';
 		const sizePx = design.launcherSize === 'lg' ? 68 : design.launcherSize === 'sm' ? 50 : 58;
 		const isPill = design.launcherShape === 'pill' && !isOpen && !!(design.launcherText || '').trim();
@@ -278,24 +285,30 @@
 		const panelW = design.panelWidth === 'wide' ? '435px' : design.panelWidth === 'compact' ? '355px' : '390px';
 		const bubbleRadius = design.bubbleStyle === 'pill' ? '20px' : design.bubbleStyle === 'sharp' ? '8px' : '14px';
 
-		const launcherPosCss = isTop
-			? `${xSide}: ${ox}px; top: ${oy}px;`
-			: isMiddle
-				? `${xSide}: ${ox}px; top: clamp(12px, calc(50% - ${Math.round(sizePx / 2)}px + ${oy - 20}px), calc(100vh - ${sizePx + 12}px));`
-				: `${xSide}: ${ox}px; bottom: ${oy}px;`;
+		const launcherPosCss = isCustomPos
+			? `left: clamp(12px, calc(${cx}% - ${Math.round(sizePx / 2)}px), calc(100vw - ${sizePx + 12}px)); top: clamp(12px, calc(${cy}% - ${Math.round(sizePx / 2)}px), calc(100vh - ${sizePx + 12}px));`
+			: isTop
+				? `${xSide}: ${ox}px; top: ${oy}px;`
+				: isMiddle
+					? `${xSide}: ${ox}px; top: clamp(12px, calc(50% - ${Math.round(sizePx / 2)}px + ${oy - 20}px), calc(100vh - ${sizePx + 12}px));`
+					: `${xSide}: ${ox}px; bottom: ${oy}px;`;
 
-		const pillPosCss = isTop
-			? `${xSide}: max(12px, min(${ox}px, calc(100vw - 252px))); top: ${oy + sizePx + 10}px;`
-			: isMiddle
-				? `${xSide}: max(12px, min(${ox}px, calc(100vw - 252px))); top: clamp(12px, calc(50% + ${Math.round(sizePx / 2) + 8}px + ${oy - 20}px), calc(100vh - 56px));`
-				: `${xSide}: max(12px, min(${ox}px, calc(100vw - 252px))); bottom: ${oy + sizePx + 10}px;`;
+		const pillPosCss = isCustomPos
+			? `left: clamp(12px, calc(${cx}% - ${cx > 50 ? 200 : Math.round(sizePx / 2)}px), calc(100vw - 252px)); top: clamp(12px, calc(${cy}% ${cy > 50 ? `- ${Math.round(sizePx / 2) + 48}px` : `+ ${Math.round(sizePx / 2) + 8}px`}), calc(100vh - 56px));`
+			: isTop
+				? `${xSide}: max(12px, min(${ox}px, calc(100vw - 252px))); top: ${oy + sizePx + 10}px;`
+				: isMiddle
+					? `${xSide}: max(12px, min(${ox}px, calc(100vw - 252px))); top: clamp(12px, calc(50% + ${Math.round(sizePx / 2) + 8}px + ${oy - 20}px), calc(100vh - 56px));`
+					: `${xSide}: max(12px, min(${ox}px, calc(100vw - 252px))); bottom: ${oy + sizePx + 10}px;`;
 
 		const panelHExpr = 'min(580px, calc(100vh - 24px))';
-		const panelPosCss = isTop
-			? `${xSide}: max(12px, min(${ox}px, calc(100vw - ${panelW} - 12px))); top: clamp(12px, ${oy + sizePx + 12}px, calc(100vh - ${panelHExpr} - 12px));`
-			: isMiddle
-				? `${xSide}: max(12px, min(${ox}px, calc(100vw - ${panelW} - 12px))); bottom: 16px;`
-				: `${xSide}: max(12px, min(${ox}px, calc(100vw - ${panelW} - 12px))); bottom: clamp(12px, ${oy + sizePx + 12}px, calc(100vh - ${panelHExpr} - 12px));`;
+		const panelPosCss = isCustomPos
+			? `left: clamp(12px, calc(${cx}% - ${cx > 50 ? `${panelW} + ${Math.round(sizePx / 2)}px` : `${Math.round(sizePx / 2)}px`}), calc(100vw - min(${panelW}, calc(100vw - 24px)) - 12px)); top: clamp(12px, calc(${cy}% ${cy > 50 ? `- ${Math.round(sizePx / 2)}px - ${panelHExpr} - 10px` : `+ ${Math.round(sizePx / 2) + 10}px`}), calc(100vh - ${panelHExpr} - 12px));`
+			: isTop
+				? `${xSide}: max(12px, min(${ox}px, calc(100vw - ${panelW} - 12px))); top: clamp(12px, ${oy + sizePx + 12}px, calc(100vh - ${panelHExpr} - 12px));`
+				: isMiddle
+					? `${xSide}: max(12px, min(${ox}px, calc(100vw - ${panelW} - 12px))); bottom: 16px;`
+					: `${xSide}: max(12px, min(${ox}px, calc(100vw - ${panelW} - 12px))); bottom: clamp(12px, ${oy + sizePx + 12}px, calc(100vh - ${panelHExpr} - 12px));`;
 
 		const fillBg = design.headerStyle === 'gradient'
 			? `background-color: ${primary}; background-image: linear-gradient(${design.gradientAngle}deg, ${primary} 0%, ${design.accentColor} 100%);`

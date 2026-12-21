@@ -49,3 +49,10 @@ public enum LeadStatus
     Qualified = 2,
     Closed = 3
 }
+
+public enum ConversationChannel
+{
+    Web = 0,
+    WhatsApp = 1,
+    Instagram = 2
+}

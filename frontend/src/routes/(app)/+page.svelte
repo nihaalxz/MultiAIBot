@@ -16,7 +16,6 @@
 		Bot,
 		BookOpen,
 		MessageSquare,
-		Sparkles,
 		AlertCircle,
 		UserPlus,
 		ArrowUpRight,
@@ -69,15 +68,12 @@
 		<div class="flex items-center gap-2.5">
 			{#if aiHealth === null}
 				<Badge variant="outline" class="px-3 py-1.5 text-xs">
-					<span class="size-2 rounded-full bg-muted-foreground/50 animate-pulse"></span>
+					<span class="size-2 rounded-full bg-muted-foreground"></span>
 					<span>Checking AI Engine...</span>
 				</Badge>
 			{:else if aiHealth}
 				<Badge variant="success" class="px-3 py-1.5 text-xs">
-					<span class="relative flex size-2">
-						<span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-75"></span>
-						<span class="relative inline-flex size-2 rounded-full bg-emerald-500"></span>
-					</span>
+					<span class="size-2 rounded-full bg-emerald-500"></span>
 					<span>Ollama AI Engine Online</span>
 				</Badge>
 			{:else}
@@ -111,17 +107,15 @@
 		<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
 			<Card>
 				<CardContent class="pt-5 space-y-3">
-					<div class="flex items-center justify-between">
-						<span class="text-xs font-medium text-muted-foreground">Active Bots</span>
-						<div class="size-8 rounded-xl bg-violet-500/12 flex items-center justify-center text-violet-600 dark:text-violet-400">
-							<Bot class="size-4" />
-						</div>
+					<div class="flex items-center justify-between text-xs font-medium text-muted-foreground">
+						<span>Active Bots</span>
+						<Bot class="size-4 text-muted-foreground" />
 					</div>
 					<div class="text-3xl font-semibold tracking-tight tabular-nums text-foreground">
 						{stats.totalBots}
 					</div>
 					<div class="text-xs text-muted-foreground flex items-center gap-1.5">
-						<Database class="size-3.5 text-brand" />
+						<Database class="size-3.5 shrink-0" />
 						<span>{stats.totalKnowledgeSources} sources &bull; {stats.totalIndexedChunks.toLocaleString()} chunks</span>
 					</div>
 				</CardContent>
@@ -129,11 +123,9 @@
 
 			<Card>
 				<CardContent class="pt-5 space-y-3">
-					<div class="flex items-center justify-between">
-						<span class="text-xs font-medium text-muted-foreground">Monthly Messages</span>
-						<div class="size-8 rounded-xl bg-brand/10 flex items-center justify-center text-brand">
-							<MessageSquare class="size-4" />
-						</div>
+					<div class="flex items-center justify-between text-xs font-medium text-muted-foreground">
+						<span>Monthly Messages</span>
+						<MessageSquare class="size-4 text-muted-foreground" />
 					</div>
 					<div class="flex items-baseline gap-2">
 						<span class="text-3xl font-semibold tracking-tight tabular-nums text-foreground">
@@ -145,7 +137,7 @@
 					</div>
 					<div class="space-y-1.5">
 						<Progress value={stats.totalMessagesThisMonth} max={stats.monthlyQuota} indicatorClass="bg-brand" />
-						<div class="text-[11px] text-muted-foreground tabular-nums">
+						<div class="text-xs text-muted-foreground tabular-nums">
 							{quotaPct}% of monthly quota used
 						</div>
 					</div>
@@ -154,33 +146,24 @@
 
 			<Card>
 				<CardContent class="pt-5 space-y-3">
-					<div class="flex items-center justify-between">
-						<span class="text-xs font-medium text-muted-foreground">Instant Cache &amp; FAQ</span>
-						<div class="size-8 rounded-xl bg-emerald-500/10 flex items-center justify-center text-emerald">
-							<Zap class="size-4" />
-						</div>
+					<div class="flex items-center justify-between text-xs font-medium text-muted-foreground">
+						<span>Instant Cache &amp; FAQ</span>
+						<Zap class="size-4 text-muted-foreground" />
 					</div>
-					<div class="flex items-baseline gap-2">
-						<span class="text-3xl font-semibold tracking-tight tabular-nums text-emerald">
-							{stats.cacheHitsThisMonth.toLocaleString()}
-						</span>
-						{#if cacheRate > 0}
-							<Badge variant="success">{cacheRate}% zero-CPU</Badge>
-						{/if}
+					<div class="text-3xl font-semibold tracking-tight tabular-nums text-foreground">
+						{stats.cacheHitsThisMonth.toLocaleString()}
 					</div>
-					<div class="text-xs text-muted-foreground">
-						{stats.totalFaqs} active curated FAQs
+					<div class="text-xs text-muted-foreground tabular-nums">
+						{cacheRate}% cached &bull; {stats.totalFaqs} active curated FAQs
 					</div>
 				</CardContent>
 			</Card>
 
 			<Card>
 				<CardContent class="pt-5 space-y-3">
-					<div class="flex items-center justify-between">
-						<span class="text-xs font-medium text-muted-foreground">Leads &amp; Gaps</span>
-						<div class="size-8 rounded-xl bg-amber-500/10 flex items-center justify-center text-amber-600 dark:text-amber-400">
-							<UserPlus class="size-4" />
-						</div>
+					<div class="flex items-center justify-between text-xs font-medium text-muted-foreground">
+						<span>Leads &amp; Gaps</span>
+						<UserPlus class="size-4 text-muted-foreground" />
 					</div>
 					<div class="text-3xl font-semibold tracking-tight tabular-nums text-foreground">
 						{stats.leadsCaptured.toLocaleString()}
@@ -199,23 +182,21 @@
 			</Card>
 		</div>
 
-		<!-- Quick Workflow Section -->
+		<!-- Quick Setup Section -->
 		<div class="space-y-3">
 			<div class="flex items-center justify-between">
-				<h2 class="text-sm font-semibold tracking-tight text-foreground">Workflow Playbook</h2>
-				<span class="text-xs text-muted-foreground">{stats.totalConversations} total conversations logged</span>
+				<h2 class="text-sm font-semibold tracking-tight text-foreground">Quick Setup</h2>
+				<span class="text-xs text-muted-foreground tabular-nums">{stats.totalConversations} total conversations logged</span>
 			</div>
 
 			<div class="grid grid-cols-1 gap-4 {$currentUser?.role === 'SuperAdmin' ? 'md:grid-cols-3' : 'md:grid-cols-2'}">
 				{#if $currentUser?.role === 'SuperAdmin'}
 					<a href="/knowledge" class="group block">
-						<Card class="h-full transition-all duration-150 hover:border-foreground/25 hover:-translate-y-0.5">
+						<Card class="h-full transition-colors hover:border-foreground/25">
 							<CardHeader>
 								<div class="flex items-center justify-between">
-									<div class="size-9 rounded-xl bg-brand/10 text-brand flex items-center justify-center">
-										<BookOpen class="size-4" />
-									</div>
-									<ArrowUpRight class="size-4 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" />
+									<BookOpen class="size-4 text-muted-foreground" />
+									<ArrowUpRight class="size-4 text-muted-foreground group-hover:text-foreground transition-colors" />
 								</div>
 								<CardTitle class="pt-2">1. Train Company Knowledge</CardTitle>
 								<CardDescription>
@@ -227,30 +208,26 @@
 				{/if}
 
 				<a href="/bots" class="group block">
-					<Card class="h-full transition-all duration-150 hover:border-foreground/25 hover:-translate-y-0.5">
+					<Card class="h-full transition-colors hover:border-foreground/25">
 						<CardHeader>
 							<div class="flex items-center justify-between">
-								<div class="size-9 rounded-xl bg-emerald-500/10 text-emerald flex items-center justify-center">
-									<Sparkles class="size-4" />
-								</div>
-								<ArrowUpRight class="size-4 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" />
+								<Bot class="size-4 text-muted-foreground" />
+								<ArrowUpRight class="size-4 text-muted-foreground group-hover:text-foreground transition-colors" />
 							</div>
 							<CardTitle class="pt-2">2. Test Sandbox &amp; Embed</CardTitle>
 							<CardDescription>
-								Chat with your bot live, tune LLM routing &amp; persona, and copy the 1-line &lt;script&gt; tag.
+								Customize widget branding, test responses in the live sandbox, and copy the embed tag.
 							</CardDescription>
 						</CardHeader>
 					</Card>
 				</a>
 
 				<a href="/inbox" class="group block">
-					<Card class="h-full transition-all duration-150 hover:border-foreground/25 hover:-translate-y-0.5">
+					<Card class="h-full transition-colors hover:border-foreground/25">
 						<CardHeader>
 							<div class="flex items-center justify-between">
-								<div class="size-9 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center">
-									<AlertCircle class="size-4" />
-								</div>
-								<ArrowUpRight class="size-4 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" />
+								<AlertCircle class="size-4 text-muted-foreground" />
+								<ArrowUpRight class="size-4 text-muted-foreground group-hover:text-foreground transition-colors" />
 							</div>
 							<CardTitle class="pt-2">3. Review Gaps &amp; Takeover</CardTitle>
 							<CardDescription>
@@ -261,25 +238,5 @@
 				</a>
 			</div>
 		</div>
-
-		<!-- Quick Action Banner -->
-		<Card class="bg-muted/40">
-			<CardContent class="pt-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-				<div class="space-y-0.5">
-					<div class="text-sm font-semibold tracking-tight text-foreground">
-						Ready to deploy on a client website?
-					</div>
-					<p class="text-xs text-muted-foreground">
-						Configure allowed CORS domains, customize widget branding, and test live streaming responses in Sandbox.
-					</p>
-				</div>
-				<div class="flex items-center gap-2 shrink-0">
-					{#if $currentUser?.role === 'SuperAdmin'}
-						<Button href="/knowledge" variant="outline" size="sm">Manage Knowledge</Button>
-					{/if}
-					<Button href="/bots" size="sm">Open Bot Studio</Button>
-				</div>
-			</CardContent>
-		</Card>
 	{/if}
 </div>

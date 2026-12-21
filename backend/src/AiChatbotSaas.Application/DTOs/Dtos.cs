@@ -48,7 +48,9 @@ public sealed record BotWidgetDesignDto(
     bool ShowCitations = true,
     bool ShowFeedback = true,
     int OffsetX = 20,
-    int OffsetY = 20);
+    int OffsetY = 20,
+    double CustomX = 92,
+    double CustomY = 88);
 
 public sealed record BotConfigDto(
     Guid Id,
@@ -169,7 +171,10 @@ public sealed record PublicWidgetConfigDto(
 public sealed record WidgetChatRequest(
     string VisitorSessionId,
     string Message,
-    string? SourcePageUrl = null);
+    string? SourcePageUrl = null,
+    ConversationChannel Channel = ConversationChannel.Web,
+    string? ExternalUserId = null,
+    string? VisitorName = null);
 
 public sealed record SandboxChatRequest(
     Guid BotConfigId,
@@ -201,7 +206,9 @@ public sealed record ConversationSummaryDto(
     bool NeedsAttention,
     int MessageCount,
     string? LastMessagePreview,
-    DateTime LastMessageAtUtc);
+    DateTime LastMessageAtUtc,
+    string Channel = "Web",
+    string? ExternalUserId = null);
 
 public sealed record ChatMessageDto(
     Guid Id,
@@ -213,7 +220,9 @@ public sealed record ChatMessageDto(
     bool TriggeredFallback,
     int LatencyMs,
     string Feedback,
-    DateTime CreatedAtUtc);
+    DateTime CreatedAtUtc,
+    bool? OutboundDelivered = null,
+    string? OutboundError = null);
 
 public sealed record ConversationDetailDto(
     ConversationSummaryDto Conversation,
@@ -323,3 +332,32 @@ public sealed record UpdateTenantSettingsRequest(
     int MaxKnowledgeSources,
     bool IsActive,
     int MaxBots = 3);
+
+public sealed record ChannelConnectionDto(
+    Guid Id,
+    Guid BotConfigId,
+    string Channel,
+    string ExternalAccountId,
+    string? DisplayHandle,
+    bool HasAccessToken,
+    bool HasAppSecret,
+    string VerifyToken,
+    bool IsActive,
+    DateTime? LastInboundAtUtc,
+    string? LastError,
+    DateTime UpdatedAtUtc);
+
+public sealed record UpsertChannelConnectionRequest(
+    Guid BotConfigId,
+    string Channel,
+    string ExternalAccountId,
+    string? DisplayHandle,
+    string? AccessToken,
+    string? AppSecret,
+    string? VerifyToken,
+    bool IsActive = true);
+
+public sealed record ChannelTestResultDto(
+    bool Success,
+    string Message,
+    string? VerifiedAccountName = null);

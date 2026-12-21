@@ -19,15 +19,20 @@ public sealed class InboxController : ControllerBase
 {
     private readonly AiChatbotDbContext _db;
     private readonly IEmbeddingProvider _embeddings;
+    private readonly IMetaChannelSender _metaSender;
 
-    public InboxController(AiChatbotDbContext db, IEmbeddingProvider embeddings)
+    public InboxController(AiChatbotDbContext db, IEmbeddingProvider embeddings, IMetaChannelSender metaSender)
     {
         _db = db;
         _embeddings = embeddings;
+        _metaSender = metaSender;
     }
 
     [HttpGet("conversations")]
-    public async Task<ActionResult<List<ConversationSummaryDto>>> ListConversations([FromQuery] Guid? botId, CancellationToken ct)
+    public async Task<ActionResult<List<ConversationSummaryDto>>> ListConversations(
+        [FromQuery] Guid? botId,
+        [FromQuery] string? channel,
+        CancellationToken ct)
     {
         var tenantId = User.GetTenantId();
         var query = _db.Conversations
@@ -38,6 +43,9 @@ public sealed class InboxController : ControllerBase
 
         if (botId.HasValue)
             query = query.Where(c => c.BotConfigId == botId.Value);
+
+        if (!string.IsNullOrWhiteSpace(channel) && Enum.TryParse<ConversationChannel>(channel, true, out var parsedChannel))
+            query = query.Where(c => c.Channel == parsedChannel);
 
         var items = await query
             .OrderByDescending(c => c.NeedsAttention)
@@ -54,7 +62,8 @@ public sealed class InboxController : ControllerBase
                 c.Id, c.BotConfigId, c.BotConfig.Name, c.VisitorSessionId,
                 c.VisitorName, c.VisitorEmail, c.VisitorPhone, c.SourcePageUrl,
                 c.IsHumanTakeover, c.IsResolved, c.NeedsAttention,
-                c.Messages.Count, preview, c.LastMessageAtUtc);
+                c.Messages.Count, preview, c.LastMessageAtUtc,
+                c.Channel.ToString(), c.ExternalUserId);
         }).ToList());
     }
 
@@ -74,7 +83,8 @@ public sealed class InboxController : ControllerBase
             c.Id, c.BotConfigId, c.BotConfig.Name, c.VisitorSessionId,
             c.VisitorName, c.VisitorEmail, c.VisitorPhone, c.SourcePageUrl,
             c.IsHumanTakeover, c.IsResolved, c.NeedsAttention,
-            c.Messages.Count, null, c.LastMessageAtUtc);
+            c.Messages.Count, null, c.LastMessageAtUtc,
+            c.Channel.ToString(), c.ExternalUserId);
 
         var msgs = c.Messages
             .OrderBy(m => m.CreatedAtUtc)
@@ -131,9 +141,34 @@ public sealed class InboxController : ControllerBase
         _db.ChatMessages.Add(msg);
         await _db.SaveChangesAsync(ct);
 
+        bool? outboundDelivered = null;
+        string? outboundError = null;
+
+        if (conv.Channel != ConversationChannel.Web && !string.IsNullOrWhiteSpace(conv.ExternalUserId))
+        {
+            var conn = await _db.ChannelConnections
+                .FirstOrDefaultAsync(c => c.BotConfigId == conv.BotConfigId && c.Channel == conv.Channel && c.IsActive, ct);
+
+            if (conn == null)
+            {
+                outboundDelivered = false;
+                outboundError = $"No active {conv.Channel} channel connection configured for this bot.";
+            }
+            else
+            {
+                var (ok, err) = await _metaSender.SendTextAsync(conn, conv.ExternalUserId, msg.Content, ct);
+                outboundDelivered = ok;
+                outboundError = err;
+                conn.LastError = ok ? null : err;
+                conn.UpdatedAtUtc = DateTime.UtcNow;
+                await _db.SaveChangesAsync(ct);
+            }
+        }
+
         return Ok(new ChatMessageDto(
             msg.Id, msg.Role.ToString(), msg.Content, new List<CitationDto>(), null,
-            false, false, 0, msg.Feedback.ToString(), msg.CreatedAtUtc));
+            false, false, 0, msg.Feedback.ToString(), msg.CreatedAtUtc,
+            outboundDelivered, outboundError));
     }
 
     [HttpGet("gaps")]

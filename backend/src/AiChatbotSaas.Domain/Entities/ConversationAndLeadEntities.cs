@@ -12,6 +12,8 @@ public sealed class Conversation
     public string? VisitorEmail { get; set; }
     public string? VisitorPhone { get; set; }
     public string? SourcePageUrl { get; set; }
+    public ConversationChannel Channel { get; set; } = ConversationChannel.Web;
+    public string? ExternalUserId { get; set; }
     public bool IsHumanTakeover { get; set; }
     public bool IsResolved { get; set; }
     public bool NeedsAttention { get; set; }

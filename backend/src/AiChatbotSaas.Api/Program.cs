@@ -80,6 +80,30 @@ using (var scope = app.Services.CreateScope())
         await db.Database.ExecuteSqlRawAsync(
             "ALTER TABLE bot_configs ADD COLUMN IF NOT EXISTS \"WidgetThemeJson\" text NOT NULL DEFAULT '{{}}';");
         await db.Database.ExecuteSqlRawAsync(
+            "ALTER TABLE conversations ADD COLUMN IF NOT EXISTS \"Channel\" integer NOT NULL DEFAULT 0;");
+        await db.Database.ExecuteSqlRawAsync(
+            "ALTER TABLE conversations ADD COLUMN IF NOT EXISTS \"ExternalUserId\" character varying(160);");
+        await db.Database.ExecuteSqlRawAsync("""
+            CREATE TABLE IF NOT EXISTS channel_connections (
+                "Id" uuid PRIMARY KEY,
+                "TenantId" uuid NOT NULL,
+                "BotConfigId" uuid NOT NULL REFERENCES bot_configs("Id") ON DELETE CASCADE,
+                "Channel" integer NOT NULL,
+                "ExternalAccountId" character varying(160) NOT NULL,
+                "DisplayHandle" character varying(160),
+                "AccessToken" character varying(1024) NOT NULL,
+                "VerifyToken" character varying(160) NOT NULL,
+                "AppSecret" character varying(256),
+                "IsActive" boolean NOT NULL DEFAULT true,
+                "LastInboundAtUtc" timestamp with time zone,
+                "LastError" character varying(1000),
+                "CreatedAtUtc" timestamp with time zone NOT NULL,
+                "UpdatedAtUtc" timestamp with time zone NOT NULL
+            );
+            CREATE UNIQUE INDEX IF NOT EXISTS ix_channel_connections_channel_account ON channel_connections ("Channel", "ExternalAccountId");
+            CREATE INDEX IF NOT EXISTS ix_channel_connections_tenant_bot ON channel_connections ("TenantId", "BotConfigId", "Channel");
+            """);
+        await db.Database.ExecuteSqlRawAsync(
             "CREATE INDEX IF NOT EXISTS ix_knowledge_chunks_fts ON knowledge_chunks USING GIN (to_tsvector('english', \"Title\" || ' ' || \"Content\"));");
     }
 

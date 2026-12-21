@@ -71,6 +71,8 @@ public static class WidgetDesignSerializer
             ShowCitations: d.ShowCitations,
             ShowFeedback: d.ShowFeedback,
             OffsetX: Math.Clamp(d.OffsetX, 0, 320),
-            OffsetY: Math.Clamp(d.OffsetY, 0, 320));
+            OffsetY: Math.Clamp(d.OffsetY, 0, 320),
+            CustomX: Math.Clamp(double.IsNaN(d.CustomX) ? 92 : d.CustomX, 0, 100),
+            CustomY: Math.Clamp(double.IsNaN(d.CustomY) ? 88 : d.CustomY, 0, 100));
     }
 }

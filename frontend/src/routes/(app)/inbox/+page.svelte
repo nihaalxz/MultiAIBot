@@ -23,7 +23,7 @@
 	import {
 		MessageSquare,
 		Send,
-		Sparkles,
+		Bot,
 		UserCheck,
 		AlertCircle,
 		CheckCircle2,
@@ -31,15 +31,29 @@
 	} from 'lucide-svelte';
 
 	let subtab = $state<'conversations' | 'gaps' | 'leads'>('conversations');
+	let channelFilter = $state<'All' | 'Web' | 'WhatsApp' | 'Instagram'>('All');
 	let conversations = $state<ConversationSummary[]>([]);
 	let activeConv = $state<{ conversation: ConversationSummary; messages: ChatMessageDto[] } | null>(
 		null
 	);
 	let replyText = $state('');
+	let sendError = $state('');
 	let gaps = $state<UnansweredGap[]>([]);
 	let leads = $state<LeadDto[]>([]);
 
 	let gapAnswers = $state<Record<string, string>>({});
+
+	const filteredConversations = $derived(
+		channelFilter === 'All'
+			? conversations
+			: conversations.filter((c) => (c.channel || 'Web') === channelFilter)
+	);
+
+	function channelLabel(ch?: string | null): string {
+		if (ch === 'WhatsApp') return 'WhatsApp';
+		if (ch === 'Instagram') return 'Instagram';
+		return 'Web';
+	}
 
 	async function loadAll() {
 		const [c, g, l] = await Promise.all([
@@ -56,6 +70,7 @@
 	}
 
 	async function openConversation(id: string) {
+		sendError = '';
 		activeConv = await apiFetch(`/api/inbox/conversations/${id}`);
 	}
 
@@ -72,12 +87,19 @@
 	async function sendHumanReply(e: Event) {
 		e.preventDefault();
 		if (!activeConv || !replyText.trim()) return;
-		await apiFetch(`/api/inbox/conversations/${activeConv.conversation.id}/reply`, {
+		sendError = '';
+		const res = await apiFetch<ChatMessageDto>(`/api/inbox/conversations/${activeConv.conversation.id}/reply`, {
 			method: 'POST',
 			body: JSON.stringify({ content: replyText.trim() })
 		});
 		replyText = '';
+		if (res.outboundDelivered === false && res.outboundError) {
+			sendError = `Saved in Inbox, but external delivery failed: ${res.outboundError}`;
+		}
 		await openConversation(activeConv.conversation.id);
+		if (res.outboundDelivered === false && res.outboundError) {
+			sendError = `Saved in Inbox, but external delivery failed: ${res.outboundError}`;
+		}
 	}
 
 	async function trainGap(gap: UnansweredGap) {
@@ -113,17 +135,17 @@
 			<TabsList>
 				<TabsTrigger value="conversations">
 					<span>Chats</span>
-					<Badge variant="secondary" class="px-1.5 py-0 text-[10px]">{conversations.length}</Badge>
+					<Badge variant="secondary" class="px-1.5 py-0 text-[11px] tabular-nums">{conversations.length}</Badge>
 				</TabsTrigger>
 				<TabsTrigger value="gaps">
 					<span>Gaps</span>
-					<Badge variant={gaps.length > 0 ? 'destructive' : 'secondary'} class="px-1.5 py-0 text-[10px]">
+					<Badge variant={gaps.length > 0 ? 'destructive' : 'secondary'} class="px-1.5 py-0 text-[11px] tabular-nums">
 						{gaps.length}
 					</Badge>
 				</TabsTrigger>
 				<TabsTrigger value="leads">
 					<span>Leads</span>
-					<Badge variant="secondary" class="px-1.5 py-0 text-[10px]">{leads.length}</Badge>
+					<Badge variant="secondary" class="px-1.5 py-0 text-[11px] tabular-nums">{leads.length}</Badge>
 				</TabsTrigger>
 			</TabsList>
 		</Tabs>
@@ -134,8 +156,22 @@
 		<TabsContent value="conversations">
 			<Card class="overflow-hidden grid grid-cols-1 lg:grid-cols-12 h-[640px]">
 				<!-- Thread List -->
-				<div class="lg:col-span-4 border-b lg:border-b-0 lg:border-r border-border overflow-y-auto divide-y divide-border/70">
-					{#each conversations as c}
+				<div class="lg:col-span-4 border-b lg:border-b-0 lg:border-r border-border flex flex-col min-h-0">
+					<div class="px-3 py-2.5 border-b border-border bg-muted/20 flex items-center gap-1.5 overflow-x-auto shrink-0">
+						{#each (['All', 'Web', 'WhatsApp', 'Instagram'] as const) as ch}
+							<button
+								type="button"
+								onclick={() => (channelFilter = ch)}
+								class="px-2.5 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer {channelFilter === ch
+									? 'bg-foreground text-background'
+									: 'text-muted-foreground hover:text-foreground hover:bg-muted'}"
+							>
+								{ch}
+							</button>
+						{/each}
+					</div>
+					<div class="flex-1 overflow-y-auto divide-y divide-border/70">
+					{#each filteredConversations as c}
 						{@const isSelected = activeConv?.conversation.id === c.id}
 						<button
 							type="button"
@@ -150,14 +186,19 @@
 										{(c.visitorName || c.visitorSessionId).slice(0, 2).toUpperCase()}
 									</div>
 									<span class="text-[13px] font-semibold text-foreground truncate">
-										{c.visitorName || `Visitor ${c.visitorSessionId.slice(0, 6)}`}
+										{c.visitorName || (c.externalUserId ? c.externalUserId : `Visitor ${c.visitorSessionId.slice(0, 6)}`)}
 									</span>
 								</div>
-								{#if c.isHumanTakeover}
-									<Badge variant="success" class="text-[10px]">Human Live</Badge>
-								{:else if c.needsAttention}
-									<Badge variant="destructive" class="text-[10px]">Needs Review</Badge>
-								{/if}
+								<div class="flex items-center gap-1.5 shrink-0">
+									{#if c.channel && c.channel !== 'Web'}
+										<Badge variant="outline" class="text-[11px]">{channelLabel(c.channel)}</Badge>
+									{/if}
+									{#if c.isHumanTakeover}
+										<Badge variant="success">Human Live</Badge>
+									{:else if c.needsAttention}
+										<Badge variant="destructive">Needs Review</Badge>
+									{/if}
+								</div>
 							</div>
 							<div class="text-xs text-muted-foreground truncate pl-9">
 								{c.lastMessagePreview || 'No messages'}
@@ -165,9 +206,10 @@
 						</button>
 					{:else}
 						<div class="p-8 text-center text-xs text-muted-foreground">
-							No conversations logged yet.
+							No conversations logged for this channel yet.
 						</div>
 					{/each}
+					</div>
 				</div>
 
 				<!-- Thread Detail -->
@@ -179,11 +221,18 @@
 									<User class="size-4 text-muted-foreground" />
 								</div>
 								<div class="min-w-0">
-									<div class="text-sm font-semibold text-foreground truncate">
-										{activeConv.conversation.visitorName || activeConv.conversation.visitorSessionId}
+									<div class="flex items-center gap-2">
+										<span class="text-sm font-semibold text-foreground truncate">
+											{activeConv.conversation.visitorName || activeConv.conversation.externalUserId || activeConv.conversation.visitorSessionId}
+										</span>
+										<Badge variant="outline" class="text-[11px]">
+											{channelLabel(activeConv.conversation.channel)}
+										</Badge>
 									</div>
-									<div class="text-[11px] text-muted-foreground truncate">
-										{activeConv.conversation.sourcePageUrl || activeConv.conversation.botName}
+									<div class="text-xs text-muted-foreground truncate">
+										{activeConv.conversation.externalUserId
+											? `${activeConv.conversation.botName} • ID: ${activeConv.conversation.externalUserId}`
+											: activeConv.conversation.sourcePageUrl || activeConv.conversation.botName}
 									</div>
 								</div>
 							</div>
@@ -216,11 +265,15 @@
 												? 'bg-emerald text-white rounded-br-md shadow-xs'
 												: 'bg-primary text-primary-foreground rounded-br-md shadow-xs'}"
 									>
-										<div class="text-[10px] font-medium opacity-75 mb-1 flex items-center gap-1">
+										<div
+											class="text-[11px] font-medium mb-1 flex items-center gap-1 {m.role === 'Visitor'
+												? 'text-muted-foreground'
+												: 'text-current/90'}"
+										>
 											{#if m.role === 'HumanAgent'}
 												<UserCheck class="size-3" />
 											{:else if m.role !== 'Visitor'}
-												<Sparkles class="size-3" />
+												<Bot class="size-3" />
 											{/if}
 											<span>{m.role}</span>
 										</div>
@@ -230,20 +283,28 @@
 							{/each}
 						</div>
 
+						{#if sendError}
+							<div class="px-4 py-2 border-t border-destructive/30 bg-destructive/10 text-xs text-destructive shrink-0">
+								{sendError}
+							</div>
+						{/if}
+
 						<form onsubmit={sendHumanReply} class="p-3.5 border-t border-border bg-card flex items-center gap-2 shrink-0">
 							<Input
 								bind:value={replyText}
-								placeholder="Send human agent reply (automatically enables Human Takeover)..."
+								placeholder={activeConv.conversation.channel && activeConv.conversation.channel !== 'Web'
+									? `Reply via ${activeConv.conversation.channel} (enables Human Takeover)...`
+									: 'Send human agent reply (automatically enables Human Takeover)...'}
 								class="rounded-full bg-muted/40"
 							/>
-							<Button type="submit" disabled={!replyText.trim()} class="rounded-full bg-emerald text-white hover:bg-emerald/90 px-4">
+							<Button type="submit" disabled={!replyText.trim()} class="rounded-full px-4">
 								<Send class="size-3.5" />
 								<span>Send</span>
 							</Button>
 						</form>
 					{:else}
 						<div class="m-auto flex flex-col items-center gap-2 text-center p-6 text-muted-foreground">
-							<MessageSquare class="size-8 opacity-40" />
+							<MessageSquare class="size-7 text-muted-foreground" />
 							<p class="text-xs">Select a conversation from the left to inspect messages or take over.</p>
 						</div>
 					{/if}
@@ -278,7 +339,7 @@
 						<Button
 							type="button"
 							onclick={() => trainGap(g)}
-							class="bg-emerald text-white hover:bg-emerald/90 shrink-0"
+							class="shrink-0"
 						>
 							<CheckCircle2 class="size-3.5" />
 							<span>Train as FAQ</span>

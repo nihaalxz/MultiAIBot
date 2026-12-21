@@ -23,6 +23,7 @@ public static class DependencyInjection
 
         services.AddHttpClient("AiClient");
         services.AddHttpClient("CrawlerClient");
+        services.AddHttpClient("MetaGraphClient");
 
         services.AddScoped<IEmbeddingProvider, OllamaEmbeddingProvider>();
         services.AddScoped<OllamaChatProvider>();
@@ -34,10 +35,14 @@ public static class DependencyInjection
         services.AddScoped<IDocumentParser, DocumentParserService>();
         services.AddScoped<IKnowledgeIngestionService, KnowledgeIngestionService>();
         services.AddScoped<IWidgetChatService, WidgetChatService>();
+        services.AddScoped<IMetaChannelSender, MetaGraphApiSender>();
+        services.AddScoped<OmnichannelInboundProcessor>();
         services.AddScoped<JwtTokenService>();
 
         services.AddSingleton<IIngestionQueue, ChannelIngestionQueue>();
+        services.AddSingleton<IChannelInboundQueue, ChannelInboundQueue>();
         services.AddHostedService<IngestionBackgroundWorker>();
+        services.AddHostedService<ChannelInboundWorker>();
 
         return services;
     }

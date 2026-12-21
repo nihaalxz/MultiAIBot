@@ -102,6 +102,8 @@ export interface BotWidgetDesign {
 	showFeedback: boolean;
 	offsetX: number;
 	offsetY: number;
+	customX: number;
+	customY: number;
 }
 
 export interface BotConfig {
@@ -114,7 +116,7 @@ export interface BotConfig {
 	fallbackMessage: string;
 	systemPersona: string;
 	primaryColor: string;
-	widgetPosition: 'bottom-right' | 'bottom-left' | 'top-right' | 'top-left' | 'middle-right' | 'middle-left';
+	widgetPosition: 'bottom-right' | 'bottom-left' | 'top-right' | 'top-left' | 'middle-right' | 'middle-left' | 'custom';
 	supportRtlAuto: boolean;
 	logoUrl: string | null;
 	whatsAppNumber: string | null;
@@ -173,6 +175,8 @@ export interface ConversationSummary {
 	visitorEmail: string | null;
 	visitorPhone: string | null;
 	sourcePageUrl: string | null;
+	channel: string;
+	externalUserId: string | null;
 	isHumanTakeover: boolean;
 	isResolved: boolean;
 	needsAttention: boolean;
@@ -192,6 +196,8 @@ export interface ChatMessageDto {
 	latencyMs: number;
 	feedback: string;
 	createdAtUtc: string;
+	outboundDelivered?: boolean | null;
+	outboundError?: string | null;
 }
 
 export interface UnansweredGap {
@@ -232,4 +238,25 @@ export interface AnalyticsOverview {
 	cacheHitsThisMonth: number;
 	unansweredGapsCount: number;
 	leadsCaptured: number;
+}
+
+export interface ChannelConnectionDto {
+	id: string;
+	botConfigId: string;
+	channel: 'WhatsApp' | 'Instagram';
+	externalAccountId: string;
+	displayHandle: string | null;
+	hasAccessToken: boolean;
+	hasAppSecret: boolean;
+	verifyToken: string;
+	isActive: boolean;
+	lastInboundAtUtc: string | null;
+	lastError: string | null;
+	updatedAtUtc: string;
+}
+
+export interface ChannelTestResultDto {
+	success: boolean;
+	message: string;
+	verifiedAccountName?: string | null;
 }

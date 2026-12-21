@@ -135,11 +135,15 @@
 						</div>
 						<div class="space-y-1.5">
 							<Label for="t-plan">Plan Tier</Label>
-							<Select id="t-plan" bind:value={planTier}>
-								<option value="Starter">Starter</option>
-								<option value="Growth">Growth</option>
-								<option value="Enterprise">Enterprise</option>
-							</Select>
+							<Select
+								id="t-plan"
+								bind:value={planTier}
+								options={[
+									{ value: 'Starter', label: 'Starter' },
+									{ value: 'Growth', label: 'Growth' },
+									{ value: 'Enterprise', label: 'Enterprise' }
+								]}
+							/>
 						</div>
 					</div>
 					<div class="grid grid-cols-3 gap-3">
@@ -211,14 +215,14 @@
 									onclick={(e) => e.stopPropagation()}
 									class="flex items-center gap-2.5"
 								>
-									<div class="size-8 rounded-xl bg-fuchsia-500/12 flex items-center justify-center text-fuchsia-600 dark:text-fuchsia-400 shrink-0">
+									<div class="size-8 rounded-lg bg-muted flex items-center justify-center text-muted-foreground shrink-0">
 										<Building2 class="size-4" />
 									</div>
 									<div>
-										<div class="font-semibold text-foreground group-hover:text-brand transition-colors">
+										<div class="font-semibold text-foreground">
 											{t.name}
 										</div>
-										<div class="text-[11px] text-muted-foreground font-mono">{t.slug}</div>
+										<div class="text-xs text-muted-foreground">{t.slug}</div>
 									</div>
 								</a>
 							</TableCell>
@@ -230,7 +234,7 @@
 							</TableCell>
 							<TableCell class="min-w-[180px]">
 								<div class="space-y-1.5">
-									<div class="text-xs font-mono tabular-nums text-foreground">
+									<div class="text-xs tabular-nums text-foreground">
 										{t.messagesThisMonth.toLocaleString()} / {t.monthlyMessageQuota.toLocaleString()}
 									</div>
 									<Progress value={t.messagesThisMonth} max={t.monthlyMessageQuota} indicatorClass="bg-brand" />
@@ -242,7 +246,7 @@
 								</Badge>
 							</TableCell>
 							<TableCell class="text-right">
-								<ChevronRight class="size-4 text-muted-foreground/70 group-hover:text-foreground group-hover:translate-x-0.5 transition-all ml-auto" />
+								<ChevronRight class="size-4 text-muted-foreground ml-auto" />
 							</TableCell>
 						</TableRow>
 					{:else}

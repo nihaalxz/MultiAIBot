@@ -46,4 +46,5 @@ public sealed class BotConfig
     public ICollection<KnowledgeSource> KnowledgeSources { get; set; } = new List<KnowledgeSource>();
     public ICollection<FaqEntry> FaqEntries { get; set; } = new List<FaqEntry>();
     public ICollection<Conversation> Conversations { get; set; } = new List<Conversation>();
+    public ICollection<ChannelConnection> ChannelConnections { get; set; } = new List<ChannelConnection>();
 }

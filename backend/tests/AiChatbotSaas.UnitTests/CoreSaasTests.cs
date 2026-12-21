@@ -187,9 +187,13 @@ public class CoreSaasTests
         Assert.Equal(20, parsed.OffsetX);
         Assert.Equal(20, parsed.OffsetY);
 
-        var offset = WidgetDesignSerializer.Parse("""{"offsetX":0,"offsetY":92}""");
+        var offset = WidgetDesignSerializer.Parse("""{"offsetX":0,"offsetY":92,"customX":0,"customY":45.5}""");
         Assert.Equal(0, offset.OffsetX);
         Assert.Equal(92, offset.OffsetY);
+        Assert.Equal(0, offset.CustomX);
+        Assert.Equal(45.5, offset.CustomY);
+        Assert.Equal(92, parsed.CustomX);
+        Assert.Equal(88, parsed.CustomY);
     }
 
     private sealed class StubEmbeddingProvider : IEmbeddingProvider

@@ -4,6 +4,7 @@
 	import { avatarStore, AVATAR_OPTIONS, type AvatarId } from '$lib/avatars.svelte';
 	import { theme } from '$lib/theme.svelte';
 	import CartoonAvatar from '$lib/components/CartoonAvatar.svelte';
+	import { Alert, AlertDescription } from '$lib/components/ui/alert';
 	import { Badge } from '$lib/components/ui/badge';
 	import { Button } from '$lib/components/ui/button';
 	import {
@@ -31,7 +32,6 @@
 		Loader2,
 		CheckCircle2,
 		AlertCircle,
-		Sparkles,
 		Lock,
 		KeyRound,
 		Database
@@ -185,9 +185,8 @@
 		</div>
 		{#if $currentUser}
 			<div class="flex items-center gap-2 shrink-0">
-				<Badge variant="brand" class="px-3 py-1 text-xs">
-					<Sparkles class="size-3" />
-					<span>{$currentUser.planTier} Plan</span>
+				<Badge variant="secondary" class="px-3 py-1 text-xs">
+					{$currentUser.planTier} Plan
 				</Badge>
 				<Badge variant="outline" class="px-3 py-1 text-xs">
 					{$currentUser.role}
@@ -208,19 +207,19 @@
 		<Tabs bind:value={activeTab} class="gap-5">
 			<TabsList class="grid w-full h-auto grid-cols-2 sm:grid-cols-4 gap-1 p-1.5">
 				<TabsTrigger value="profile" class="py-2 gap-2 text-xs">
-					<User class="size-3.5 text-sky-600 dark:text-sky-400" />
+					<User class="size-3.5" />
 					<span>Profile</span>
 				</TabsTrigger>
 				<TabsTrigger value="plan" class="py-2 gap-2 text-xs">
-					<Building2 class="size-3.5 text-violet-600 dark:text-violet-400" />
+					<Building2 class="size-3.5" />
 					<span>Plan &amp; Quota</span>
 				</TabsTrigger>
 				<TabsTrigger value="security" class="py-2 gap-2 text-xs">
-					<ShieldCheck class="size-3.5 text-rose-600 dark:text-rose-400" />
+					<ShieldCheck class="size-3.5" />
 					<span>Security</span>
 				</TabsTrigger>
 				<TabsTrigger value="appearance" class="py-2 gap-2 text-xs">
-					<Palette class="size-3.5 text-amber-600 dark:text-amber-400" />
+					<Palette class="size-3.5" />
 					<span>Appearance</span>
 				</TabsTrigger>
 			</TabsList>
@@ -230,10 +229,8 @@
 				<div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
 					<Card class="lg:col-span-7 flex flex-col overflow-hidden">
 						<CardHeader class="px-6 py-5 border-b border-border/60">
-							<div class="flex items-center gap-3.5">
-								<div class="size-10 rounded-xl bg-sky-500/12 text-sky-600 dark:text-sky-400 flex items-center justify-center shrink-0">
-									<User class="size-4.5" />
-								</div>
+							<div class="flex items-center gap-2.5">
+								<User class="size-4 text-muted-foreground shrink-0" />
 								<div class="min-w-0 space-y-0.5">
 									<CardTitle class="text-base">Profile &amp; Workspace</CardTitle>
 									<CardDescription>
@@ -259,18 +256,14 @@
 									</div>
 
 									{#if profileMsg}
-										<div
-											class="flex items-center gap-2.5 rounded-xl border px-4 py-3 text-xs font-medium {profileErr
-												? 'border-rose-500/25 bg-rose-500/10 text-rose-700 dark:text-rose-400'
-												: 'border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'}"
-										>
+										<Alert variant={profileErr ? 'destructive' : 'success'}>
 											{#if profileErr}
-												<AlertCircle class="size-4 shrink-0" />
+												<AlertCircle />
 											{:else}
-												<CheckCircle2 class="size-4 shrink-0" />
+												<CheckCircle2 />
 											{/if}
-											<span>{profileMsg}</span>
-										</div>
+											<AlertDescription>{profileMsg}</AlertDescription>
+										</Alert>
 									{/if}
 
 									<div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
@@ -323,10 +316,8 @@
 					<!-- Custom Cartoon Avatar Picker -->
 					<Card class="lg:col-span-5 flex flex-col overflow-hidden">
 						<CardHeader class="px-6 py-5 border-b border-border/60">
-							<div class="flex items-center gap-3.5">
-								<div class="size-10 rounded-xl bg-emerald-500/12 text-emerald flex items-center justify-center shrink-0">
-									<Sparkles class="size-4.5" />
-								</div>
+							<div class="flex items-center gap-2.5">
+								<Palette class="size-4 text-muted-foreground shrink-0" />
 								<div class="min-w-0 space-y-0.5">
 									<CardTitle class="text-base">Choose Avatar</CardTitle>
 									<CardDescription>
@@ -355,9 +346,9 @@
 										{/if}
 										<CartoonAvatar
 											id={av.id}
-											class="size-14 transition-transform duration-150 group-hover:scale-105 shadow-xs"
+											class="size-14 shadow-xs"
 										/>
-										<span class="text-[11px] font-medium truncate w-full text-center {active ? 'text-foreground' : 'text-muted-foreground'}">
+										<span class="text-xs font-medium truncate w-full text-center {active ? 'text-foreground' : 'text-muted-foreground'}">
 											{av.label}
 										</span>
 									</button>
@@ -366,10 +357,9 @@
 
 							<div class="pt-4 border-t border-border/60 flex items-center justify-between text-xs text-muted-foreground">
 								<span>Saved automatically</span>
-								<Badge variant="outline" class="gap-1.5">
-									<span class="size-1.5 rounded-full bg-emerald"></span>
-									<span>{AVATAR_OPTIONS.find((a) => a.id === avatarStore.selected)?.label}</span>
-								</Badge>
+								<span class="font-medium text-foreground">
+									{AVATAR_OPTIONS.find((a) => a.id === avatarStore.selected)?.label}
+								</span>
 							</div>
 						</CardContent>
 					</Card>
@@ -381,10 +371,8 @@
 				<div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
 					<Card class="lg:col-span-7 flex flex-col overflow-hidden">
 						<CardHeader class="px-6 py-5 border-b border-border/60">
-							<div class="flex items-center gap-3.5">
-								<div class="size-10 rounded-xl bg-violet-500/12 text-violet-600 dark:text-violet-400 flex items-center justify-center shrink-0">
-									<Building2 class="size-4.5" />
-								</div>
+							<div class="flex items-center gap-2.5">
+								<Building2 class="size-4 text-muted-foreground shrink-0" />
 								<div class="min-w-0 space-y-0.5">
 									<CardTitle class="text-base">Plan &amp; Monthly Usage</CardTitle>
 									<CardDescription>Current subscription tier and visitor message consumption.</CardDescription>
@@ -407,7 +395,7 @@
 							<div class="space-y-3">
 								<div class="flex items-center justify-between gap-4 text-xs">
 									<span class="text-muted-foreground">Monthly Visitor Messages</span>
-									<span class="font-mono font-semibold tabular-nums text-foreground">
+									<span class="font-semibold tabular-nums text-foreground">
 										{account
 											? `${account.messagesThisMonth.toLocaleString()} / ${account.monthlyMessageQuota.toLocaleString()}`
 											: 'Available after API restart'}
@@ -435,10 +423,8 @@
 
 					<Card class="lg:col-span-5 flex flex-col overflow-hidden">
 						<CardHeader class="px-6 py-5 border-b border-border/60">
-							<div class="flex items-center gap-3.5">
-								<div class="size-10 rounded-xl bg-blue-500/12 text-brand flex items-center justify-center shrink-0">
-									<Database class="size-4.5" />
-								</div>
+							<div class="flex items-center gap-2.5">
+								<Database class="size-4 text-muted-foreground shrink-0" />
 								<div class="min-w-0 space-y-0.5">
 									<CardTitle class="text-base">Workspace Details</CardTitle>
 									<CardDescription>Resource allowances and registration info.</CardDescription>
@@ -449,19 +435,19 @@
 							<div class="space-y-3 text-xs">
 								<div class="flex items-center justify-between gap-4 p-3.5 rounded-xl bg-muted/35 border border-border/60">
 									<span class="text-muted-foreground">Max Chatbots Allowed</span>
-									<span class="font-mono font-semibold tabular-nums text-foreground">
+									<span class="font-semibold tabular-nums text-foreground">
 										{account ? account.maxBots : '—'}
 									</span>
 								</div>
 								<div class="flex items-center justify-between gap-4 p-3.5 rounded-xl bg-muted/35 border border-border/60">
 									<span class="text-muted-foreground">Max Knowledge Sources</span>
-									<span class="font-mono font-semibold tabular-nums text-foreground">
+									<span class="font-semibold tabular-nums text-foreground">
 										{account ? account.maxKnowledgeSources : '—'}
 									</span>
 								</div>
 								<div class="flex items-center justify-between gap-4 p-3.5 rounded-xl bg-muted/35 border border-border/60">
 									<span class="text-muted-foreground">Workspace Slug</span>
-									<span class="font-mono text-foreground">{account?.tenantSlug || '—'}</span>
+									<span class="text-foreground">{account?.tenantSlug || '—'}</span>
 								</div>
 								<div class="flex items-center justify-between gap-4 p-3.5 rounded-xl bg-muted/35 border border-border/60">
 									<span class="text-muted-foreground">Member Since</span>
@@ -471,7 +457,7 @@
 								</div>
 							</div>
 
-							<div class="pt-4 border-t border-border/60 text-[11px] text-muted-foreground">
+							<div class="pt-4 border-t border-border/60 text-xs text-muted-foreground">
 								Need higher quotas? Update tenant limits from Platform Admin.
 							</div>
 						</CardContent>
@@ -484,10 +470,8 @@
 				<div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
 					<Card class="lg:col-span-7 flex flex-col overflow-hidden">
 						<CardHeader class="px-6 py-5 border-b border-border/60">
-							<div class="flex items-center gap-3.5">
-								<div class="size-10 rounded-xl bg-rose-500/12 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
-									<ShieldCheck class="size-4.5" />
-								</div>
+							<div class="flex items-center gap-2.5">
+								<ShieldCheck class="size-4 text-muted-foreground shrink-0" />
 								<div class="min-w-0 space-y-0.5">
 									<CardTitle class="text-base">Password &amp; Security</CardTitle>
 									<CardDescription>
@@ -500,18 +484,14 @@
 							<form onsubmit={savePassword} class="flex-1 flex flex-col justify-between gap-6">
 								<div class="space-y-5">
 									{#if passwordMsg}
-										<div
-											class="flex items-center gap-2.5 rounded-xl border px-4 py-3 text-xs font-medium {passwordErr
-												? 'border-rose-500/25 bg-rose-500/10 text-rose-700 dark:text-rose-400'
-												: 'border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'}"
-										>
+										<Alert variant={passwordErr ? 'destructive' : 'success'}>
 											{#if passwordErr}
-												<AlertCircle class="size-4 shrink-0" />
+												<AlertCircle />
 											{:else}
-												<CheckCircle2 class="size-4 shrink-0" />
+												<CheckCircle2 />
 											{/if}
-											<span>{passwordMsg}</span>
-										</div>
+											<AlertDescription>{passwordMsg}</AlertDescription>
+										</Alert>
 									{/if}
 
 									<div class="space-y-2">
@@ -567,10 +547,8 @@
 
 					<Card class="lg:col-span-5 flex flex-col overflow-hidden">
 						<CardHeader class="px-6 py-5 border-b border-border/60">
-							<div class="flex items-center gap-3.5">
-								<div class="size-10 rounded-xl bg-amber-500/12 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
-									<Lock class="size-4.5" />
-								</div>
+							<div class="flex items-center gap-2.5">
+								<Lock class="size-4 text-muted-foreground shrink-0" />
 								<div class="min-w-0 space-y-0.5">
 									<CardTitle class="text-base">Security Tips</CardTitle>
 									<CardDescription>Best practices for protecting admin access.</CardDescription>
@@ -580,14 +558,14 @@
 						<CardContent class="p-6 flex-1 flex flex-col justify-between gap-4">
 							<div class="space-y-3 text-xs text-muted-foreground">
 								<div class="flex items-start gap-3 p-3 rounded-xl bg-muted/35 border border-border/60">
-									<KeyRound class="size-4 text-rose-500 shrink-0 mt-0.5" />
+									<KeyRound class="size-4 text-muted-foreground shrink-0 mt-0.5" />
 									<div>
 										<div class="font-medium text-foreground">Use a unique passphrase</div>
 										<p class="mt-0.5 leading-relaxed">Combine letters, numbers, and symbols rather than reusing passwords from other tools.</p>
 									</div>
 								</div>
 								<div class="flex items-start gap-3 p-3 rounded-xl bg-muted/35 border border-border/60">
-									<ShieldCheck class="size-4 text-emerald shrink-0 mt-0.5" />
+									<ShieldCheck class="size-4 text-muted-foreground shrink-0 mt-0.5" />
 									<div>
 										<div class="font-medium text-foreground">Restrict CORS domains</div>
 										<p class="mt-0.5 leading-relaxed">Keep each bot's allowed website origins limited to verified client domains.</p>
@@ -612,10 +590,8 @@
 				<div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
 					<Card class="lg:col-span-6 flex flex-col overflow-hidden">
 						<CardHeader class="px-6 py-5 border-b border-border/60">
-							<div class="flex items-center gap-3.5">
-								<div class="size-10 rounded-xl bg-amber-500/12 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
-									<Palette class="size-4.5" />
-								</div>
+							<div class="flex items-center gap-2.5">
+								<Palette class="size-4 text-muted-foreground shrink-0" />
 								<div class="min-w-0 space-y-0.5">
 									<CardTitle class="text-base">Dashboard Theme</CardTitle>
 									<CardDescription>Choose between crisp light and obsidian dark modes.</CardDescription>
@@ -641,7 +617,7 @@
 										</div>
 									</div>
 									<div class="flex items-center gap-2 text-xs font-semibold text-foreground">
-										<Sun class="size-3.5 text-amber-500" />
+										<Sun class="size-3.5 text-muted-foreground" />
 										<span>Light Mode</span>
 									</div>
 								</button>
@@ -663,13 +639,13 @@
 										</div>
 									</div>
 									<div class="flex items-center gap-2 text-xs font-semibold text-foreground">
-										<Moon class="size-3.5 text-indigo-400" />
+										<Moon class="size-3.5 text-muted-foreground" />
 										<span>Dark Mode</span>
 									</div>
 								</button>
 							</div>
 
-							<div class="pt-4 border-t border-border/60 text-[11px] text-muted-foreground">
+							<div class="pt-4 border-t border-border/60 text-xs text-muted-foreground">
 								Theme preference is saved locally on this browser.
 							</div>
 						</CardContent>
@@ -677,10 +653,8 @@
 
 					<Card class="lg:col-span-6 flex flex-col overflow-hidden">
 						<CardHeader class="px-6 py-5 border-b border-border/60">
-							<div class="flex items-center gap-3.5">
-								<div class="size-10 rounded-xl bg-indigo-500/12 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
-									<Copy class="size-4.5" />
-								</div>
+							<div class="flex items-center gap-2.5">
+								<Copy class="size-4 text-muted-foreground shrink-0" />
 								<div class="min-w-0 space-y-0.5">
 									<CardTitle class="text-base">Workspace Identifiers</CardTitle>
 									<CardDescription>Reference IDs for API debugging and support tickets.</CardDescription>
@@ -692,10 +666,12 @@
 								<div class="space-y-3 text-xs">
 									<div class="flex items-center justify-between gap-4 p-3.5 rounded-xl bg-muted/35 border border-border/60">
 										<span class="text-muted-foreground shrink-0">Tenant ID</span>
-										<button
+										<Button
 											type="button"
+											variant="ghost"
+											size="sm"
 											onclick={() => copyId('tenant', $currentUser!.tenantId)}
-											class="inline-flex items-center gap-2 font-mono text-[11px] text-foreground hover:text-brand cursor-pointer min-w-0"
+											class="h-7 px-2 font-mono text-[11px] text-foreground hover:text-brand min-w-0"
 										>
 											<span class="truncate">{$currentUser.tenantId}</span>
 											{#if copiedField === 'tenant'}
@@ -703,14 +679,16 @@
 											{:else}
 												<Copy class="size-3.5 text-muted-foreground shrink-0" />
 											{/if}
-										</button>
+										</Button>
 									</div>
 									<div class="flex items-center justify-between gap-4 p-3.5 rounded-xl bg-muted/35 border border-border/60">
 										<span class="text-muted-foreground shrink-0">User ID</span>
-										<button
+										<Button
 											type="button"
+											variant="ghost"
+											size="sm"
 											onclick={() => copyId('user', $currentUser!.id)}
-											class="inline-flex items-center gap-2 font-mono text-[11px] text-foreground hover:text-brand cursor-pointer min-w-0"
+											class="h-7 px-2 font-mono text-[11px] text-foreground hover:text-brand min-w-0"
 										>
 											<span class="truncate">{$currentUser.id}</span>
 											{#if copiedField === 'user'}
@@ -718,7 +696,7 @@
 											{:else}
 												<Copy class="size-3.5 text-muted-foreground shrink-0" />
 											{/if}
-										</button>
+										</Button>
 									</div>
 								</div>
 							{/if}

@@ -2,6 +2,7 @@
 	import { onMount } from 'svelte';
 	import { page } from '$app/stores';
 	import { apiFetch, currentUser, type BotConfig, type KnowledgeSource, type FaqEntry } from '$lib/api';
+	import { Alert, AlertDescription } from '$lib/components/ui/alert';
 	import { Badge } from '$lib/components/ui/badge';
 	import { Button } from '$lib/components/ui/button';
 	import {
@@ -246,23 +247,23 @@
 			<div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
 				<div class="flex flex-col sm:flex-row sm:items-center gap-3">
 					<div class="w-full sm:w-56">
-						<Select bind:value={selectedTenantId} onchange={loadTenantBots} aria-label="Select client workspace">
-							{#each tenants as t}
-								<option value={t.id}>{t.name} ({t.planTier})</option>
-							{/each}
-						</Select>
+						<Select
+							bind:value={selectedTenantId}
+							options={tenants.map((t) => ({ value: t.id, label: `${t.name} (${t.planTier})` }))}
+							onValueChange={loadTenantBots}
+							aria-label="Select client workspace"
+						/>
 					</div>
 
 					<div class="w-full sm:w-72">
-						<Select bind:value={selectedBotId} onchange={refreshBotKnowledge} disabled={bots.length === 0} aria-label="Select bot">
-							{#if bots.length === 0}
-								<option value="">No bots in workspace</option>
-							{:else}
-								{#each bots as b}
-									<option value={b.id}>{b.name} ({b.companyName})</option>
-								{/each}
-							{/if}
-						</Select>
+						<Select
+							bind:value={selectedBotId}
+							disabled={bots.length === 0}
+							placeholder="No bots in workspace"
+							options={bots.map((b) => ({ value: b.id, label: `${b.name} (${b.companyName})` }))}
+							onValueChange={refreshBotKnowledge}
+							aria-label="Select bot"
+						/>
 					</div>
 				</div>
 
@@ -270,11 +271,11 @@
 					<TabsList>
 						<TabsTrigger value="sources">
 							<span>Sources</span>
-							<Badge variant="secondary" class="px-1.5 py-0 text-[10px]">{sources.length}</Badge>
+							<Badge variant="secondary" class="px-1.5 py-0 text-[11px] tabular-nums">{sources.length}</Badge>
 						</TabsTrigger>
 						<TabsTrigger value="faqs">
 							<span>Instant FAQs</span>
-							<Badge variant="secondary" class="px-1.5 py-0 text-[10px]">{faqs.length}</Badge>
+							<Badge variant="secondary" class="px-1.5 py-0 text-[11px] tabular-nums">{faqs.length}</Badge>
 						</TabsTrigger>
 					</TabsList>
 				</Tabs>
@@ -283,22 +284,22 @@
 	</div>
 
 	{#if errorMsg}
-		<div class="flex items-center gap-2 rounded-xl border border-rose-500/25 bg-rose-500/10 px-4 py-3 text-xs font-medium text-rose-700 dark:text-rose-400">
-			<AlertCircle class="size-4 shrink-0" />
-			<span>{errorMsg}</span>
-		</div>
+		<Alert variant="destructive">
+			<AlertCircle />
+			<AlertDescription>{errorMsg}</AlertDescription>
+		</Alert>
 	{:else if bots.length === 0 && tenants.length > 0}
-		<div class="flex items-center gap-2 rounded-xl border border-amber-500/25 bg-amber-500/10 px-4 py-3 text-xs font-medium text-amber-700 dark:text-amber-400">
-			<AlertCircle class="size-4 shrink-0" />
-			<span>This client workspace has no bots yet. Create a bot for the client before indexing knowledge sources or FAQs.</span>
-		</div>
+		<Alert variant="warning">
+			<AlertCircle />
+			<AlertDescription>This client workspace has no bots yet. Create a bot for the client before indexing knowledge sources or FAQs.</AlertDescription>
+		</Alert>
 	{:else}
 
 	{#if statusMsg}
-		<div class="flex items-center gap-2 rounded-xl border border-brand/25 bg-brand/10 px-4 py-3 text-xs font-medium text-brand">
-			<Info class="size-4 shrink-0" />
-			<span>{statusMsg}</span>
-		</div>
+		<Alert>
+			<Info class="text-brand" />
+			<AlertDescription>{statusMsg}</AlertDescription>
+		</Alert>
 	{/if}
 
 	<Tabs bind:value={tab}>
@@ -308,10 +309,8 @@
 				<!-- Crawl Website -->
 				<Card class="flex flex-col">
 					<CardHeader>
-						<div class="flex items-center gap-2">
-							<div class="size-8 rounded-xl bg-brand/10 text-brand flex items-center justify-center shrink-0">
-								<Globe class="size-4" />
-							</div>
+						<div class="flex items-center gap-2.5">
+							<Globe class="size-4 text-muted-foreground shrink-0" />
 							<div>
 								<CardTitle>Crawl Website</CardTitle>
 								<CardDescription>Auto-discover &amp; index pages</CardDescription>
@@ -324,9 +323,9 @@
 							<Input bind:value={siteUrl} required placeholder="https://texastravelsbh.com" />
 							<div class="flex items-center justify-between gap-2">
 								<Label for="max-pages" class="text-muted-foreground">Max pages</Label>
-								<Input id="max-pages" type="number" min={1} max={100} bind:value={maxPages} class="w-24 font-mono" />
+								<Input id="max-pages" type="number" min={1} max={100} bind:value={maxPages} class="w-24 tabular-nums" />
 							</div>
-							<Button type="submit" disabled={busy} variant="brand" class="w-full mt-auto">
+							<Button type="submit" disabled={busy} class="w-full mt-auto">
 								Crawl &amp; Index
 							</Button>
 						</form>
@@ -336,10 +335,8 @@
 				<!-- Upload Document -->
 				<Card class="flex flex-col">
 					<CardHeader>
-						<div class="flex items-center gap-2">
-							<div class="size-8 rounded-xl bg-emerald-500/10 text-emerald flex items-center justify-center shrink-0">
-								<Upload class="size-4" />
-							</div>
+						<div class="flex items-center gap-2.5">
+							<Upload class="size-4 text-muted-foreground shrink-0" />
 							<div>
 								<CardTitle>Upload Document</CardTitle>
 								<CardDescription>PDF, TXT, Markdown, CSV, JSON</CardDescription>
@@ -350,15 +347,15 @@
 						<form onsubmit={handleUpload} class="flex-1 flex flex-col gap-3">
 							<Input bind:value={uploadName} placeholder="Document title (optional)" />
 							<div class="rounded-xl border border-dashed border-input bg-muted/30 p-3 flex-1 flex items-center">
-								<input
+								<Input
 									type="file"
 									accept=".pdf,.txt,.md,.csv,.json"
 									bind:files={uploadFiles}
 									required
-									class="w-full text-xs text-muted-foreground file:mr-3 file:rounded-lg file:border-0 file:bg-secondary file:px-2.5 file:py-1 file:text-xs file:font-medium file:text-foreground cursor-pointer"
+									class="border-0 bg-transparent shadow-none p-0 h-auto text-xs text-muted-foreground file:mr-3 file:rounded-lg file:border-0 file:bg-secondary file:px-2.5 file:py-1 file:text-xs file:font-medium file:text-foreground cursor-pointer"
 								/>
 							</div>
-							<Button type="submit" disabled={busy} class="w-full mt-auto bg-emerald text-white hover:bg-emerald/90">
+							<Button type="submit" disabled={busy} variant="outline" class="w-full mt-auto">
 								Upload &amp; Embed
 							</Button>
 						</form>
@@ -368,10 +365,8 @@
 				<!-- Paste Policy / Notes -->
 				<Card class="flex flex-col">
 					<CardHeader>
-						<div class="flex items-center gap-2">
-							<div class="size-8 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
-								<FileText class="size-4" />
-							</div>
+						<div class="flex items-center gap-2.5">
+							<FileText class="size-4 text-muted-foreground shrink-0" />
 							<div>
 								<CardTitle>Company Rules &amp; Prices</CardTitle>
 								<CardDescription>Paste internal policies or rate cards</CardDescription>
@@ -382,7 +377,7 @@
 						<form onsubmit={addNotes} class="flex-1 flex flex-col gap-3">
 							<Input bind:value={noteName} required placeholder="Title (e.g. Visa Fee Sheet)" />
 							<Textarea bind:value={noteContent} required rows={3} placeholder="Paste pricing, hours, requirements..." class="flex-1" />
-							<Button type="submit" disabled={busy} class="w-full mt-auto">
+							<Button type="submit" disabled={busy} variant="outline" class="w-full mt-auto">
 								Save &amp; Index
 							</Button>
 						</form>
@@ -423,10 +418,10 @@
 								<TableCell>
 									<div class="font-medium text-foreground">{s.name}</div>
 									{#if s.sourceUrl}
-										<div class="text-[11px] text-muted-foreground truncate max-w-md">{s.sourceUrl}</div>
+										<div class="text-xs text-muted-foreground truncate max-w-md">{s.sourceUrl}</div>
 									{/if}
 									{#if s.errorMessage}
-										<div class="text-[11px] text-rose-600 dark:text-rose-400 mt-0.5">{s.errorMessage}</div>
+										<div class="text-xs text-rose-600 dark:text-rose-400 mt-0.5">{s.errorMessage}</div>
 									{/if}
 								</TableCell>
 								<TableCell>
@@ -443,7 +438,7 @@
 										{s.status}
 									</Badge>
 								</TableCell>
-								<TableCell class="font-mono text-xs tabular-nums text-muted-foreground">
+								<TableCell class="text-xs tabular-nums text-muted-foreground">
 									{s.pagesIndexed}p / {s.chunksCount}c
 								</TableCell>
 								<TableCell class="text-right">
@@ -486,10 +481,8 @@
 			<div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
 				<Card class="lg:col-span-5">
 					<CardHeader>
-						<div class="flex items-center gap-2">
-							<div class="size-8 rounded-xl bg-emerald-500/10 text-emerald flex items-center justify-center">
-								<HelpCircle class="size-4" />
-							</div>
+						<div class="flex items-center gap-2.5">
+							<HelpCircle class="size-4 text-muted-foreground shrink-0" />
 							<div>
 								<CardTitle>Add Verified Exact FAQ</CardTitle>
 								<CardDescription>Zero-latency priority override</CardDescription>
@@ -510,7 +503,7 @@
 								<Label for="faq-a">Exact Verified Answer</Label>
 								<Textarea id="faq-a" bind:value={faqA} required rows={4} placeholder="Exact verified answer..." />
 							</div>
-							<Button type="submit" disabled={busy} class="w-full bg-emerald text-white hover:bg-emerald/90">
+							<Button type="submit" disabled={busy} class="w-full">
 								Save Exact FAQ
 							</Button>
 						</form>
@@ -524,7 +517,7 @@
 							<p class="text-xs text-muted-foreground">Served immediately without LLM overhead</p>
 						</div>
 						<Badge variant="outline" class="gap-1">
-							<Zap class="size-3 text-emerald" />
+							<Zap class="size-3 text-muted-foreground" />
 							<span>{faqs.length} active</span>
 						</Badge>
 					</div>
@@ -546,11 +539,11 @@
 								</div>
 								<p class="text-xs text-muted-foreground whitespace-pre-wrap leading-relaxed">{f.answer}</p>
 								<div class="flex items-center gap-2 pt-1">
-									<Badge variant="secondary" class="text-[10px] tabular-nums">
+									<Badge variant="secondary" class="text-[11px] tabular-nums">
 										{f.hitCount} hits
 									</Badge>
 									{#if f.category}
-										<Badge variant="outline" class="text-[10px]">{f.category}</Badge>
+										<Badge variant="outline" class="text-[11px]">{f.category}</Badge>
 									{/if}
 								</div>
 							</div>

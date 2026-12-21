@@ -77,10 +77,27 @@ public sealed class WidgetChatService : IWidgetChatService
                 TenantId = bot.TenantId,
                 BotConfigId = bot.Id,
                 VisitorSessionId = sessionId,
-                SourcePageUrl = request.SourcePageUrl
+                SourcePageUrl = request.SourcePageUrl,
+                Channel = request.Channel,
+                ExternalUserId = string.IsNullOrWhiteSpace(request.ExternalUserId) ? null : request.ExternalUserId.Trim(),
+                VisitorName = string.IsNullOrWhiteSpace(request.VisitorName) ? null : request.VisitorName.Trim(),
+                VisitorPhone = request.Channel == ConversationChannel.WhatsApp && !string.IsNullOrWhiteSpace(request.ExternalUserId)
+                    ? request.ExternalUserId.Trim()
+                    : null
             };
             _db.Conversations.Add(conversation);
             await _db.SaveChangesAsync(ct);
+        }
+        else
+        {
+            if (conversation.Channel == ConversationChannel.Web && request.Channel != ConversationChannel.Web)
+                conversation.Channel = request.Channel;
+            if (string.IsNullOrWhiteSpace(conversation.ExternalUserId) && !string.IsNullOrWhiteSpace(request.ExternalUserId))
+                conversation.ExternalUserId = request.ExternalUserId.Trim();
+            if (string.IsNullOrWhiteSpace(conversation.VisitorName) && !string.IsNullOrWhiteSpace(request.VisitorName))
+                conversation.VisitorName = request.VisitorName.Trim();
+            if (request.Channel == ConversationChannel.WhatsApp && string.IsNullOrWhiteSpace(conversation.VisitorPhone) && !string.IsNullOrWhiteSpace(request.ExternalUserId))
+                conversation.VisitorPhone = request.ExternalUserId.Trim();
         }
 
         var visitorMsg = new ChatMessage

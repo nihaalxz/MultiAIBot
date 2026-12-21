@@ -7,6 +7,7 @@
 	import { avatarStore } from '$lib/avatars.svelte';
 	import CartoonAvatar from '$lib/components/CartoonAvatar.svelte';
 	import { Button } from '$lib/components/ui/button';
+	import * as DropdownMenu from '$lib/components/ui/dropdown-menu';
 	import { Separator } from '$lib/components/ui/separator';
 	import {
 		Bot,
@@ -20,7 +21,9 @@
 		Menu,
 		X,
 		Sparkles,
-		Settings
+		Settings,
+		ChevronDown,
+		Loader2
 	} from 'lucide-svelte';
 
 	let { children } = $props();
@@ -46,34 +49,10 @@
 	}
 
 	const navItems = [
-		{
-			href: '/',
-			label: 'Overview',
-			icon: LayoutDashboard,
-			iconColor: 'text-[#0071e3] dark:text-[#0a84ff]',
-			iconBg: 'bg-blue-500/12'
-		},
-		{
-			href: '/bots',
-			label: 'Bots & Sandbox',
-			icon: Bot,
-			iconColor: 'text-[#10a37f] dark:text-emerald-400',
-			iconBg: 'bg-emerald-500/12'
-		},
-		{
-			href: '/inbox',
-			label: 'Inbox & Leads',
-			icon: MessageSquare,
-			iconColor: 'text-amber-600 dark:text-amber-400',
-			iconBg: 'bg-amber-500/12'
-		},
-		{
-			href: '/account',
-			label: 'Account Settings',
-			icon: Settings,
-			iconColor: 'text-sky-600 dark:text-sky-400',
-			iconBg: 'bg-sky-500/12'
-		}
+		{ href: '/', label: 'Overview', icon: LayoutDashboard },
+		{ href: '/bots', label: 'Bots & Sandbox', icon: Bot },
+		{ href: '/inbox', label: 'Inbox & Leads', icon: MessageSquare },
+		{ href: '/account', label: 'Account Settings', icon: Settings }
 	];
 
 	const pageTitle = $derived.by(() => {
@@ -90,8 +69,8 @@
 
 {#if checking}
 	<div class="min-h-screen flex flex-col items-center justify-center gap-3 bg-background">
-		<div class="size-9 rounded-xl bg-gradient-to-br from-[#0071e3] to-[#10a37f] text-white flex items-center justify-center shadow-sm">
-			<Sparkles class="size-4 animate-pulse" />
+		<div class="size-9 rounded-xl bg-brand text-brand-foreground flex items-center justify-center">
+			<Loader2 class="size-4 animate-spin" />
 		</div>
 		<p class="text-xs font-medium text-muted-foreground tracking-tight">Loading workspace...</p>
 	</div>
@@ -121,25 +100,27 @@
 						<div class="text-[13px] font-semibold tracking-tight text-sidebar-foreground truncate">
 							{$currentUser.tenantName}
 						</div>
-						<div class="text-[10px] font-medium text-muted-foreground uppercase tracking-wider">
+						<div class="text-[11px] font-medium text-muted-foreground">
 							{$currentUser.planTier} Plan
 						</div>
 					</div>
 				</a>
-				<button
+				<Button
 					type="button"
+					variant="ghost"
+					size="icon-sm"
 					onclick={() => (mobileNavOpen = false)}
-					class="p-1.5 rounded-lg text-muted-foreground hover:bg-sidebar-accent md:hidden"
+					class="text-muted-foreground hover:bg-sidebar-accent md:hidden"
 					aria-label="Close menu"
 				>
 					<X class="size-4" />
-				</button>
+				</Button>
 			</div>
 
 			<!-- Navigation -->
 			<nav class="flex-1 px-3 py-4 space-y-6 overflow-y-auto">
 				<div class="space-y-1">
-					<div class="px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground/80">
+					<div class="px-2.5 pb-1 text-xs font-medium text-muted-foreground">
 						Workspace
 					</div>
 					{#each navItems as item}
@@ -147,13 +128,11 @@
 						<a
 							href={item.href}
 							onclick={() => (mobileNavOpen = false)}
-							class="group flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-[13px] font-medium transition-all duration-150 {active
+							class="flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-[13px] font-medium transition-colors {active
 								? 'bg-card text-foreground shadow-xs border border-border/80'
 								: 'text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-foreground border border-transparent'}"
 						>
-							<span class="size-6 rounded-lg flex items-center justify-center shrink-0 transition-transform duration-150 group-hover:scale-105 {item.iconBg}">
-								<item.icon class="size-3.5 {item.iconColor}" />
-							</span>
+							<item.icon class="size-4 shrink-0 {active ? 'text-foreground' : 'text-muted-foreground'}" />
 							<span class="truncate">{item.label}</span>
 						</a>
 					{/each}
@@ -161,31 +140,27 @@
 
 				{#if $currentUser.role === 'SuperAdmin'}
 					<div class="space-y-1">
-						<div class="px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground/80">
+						<div class="px-2.5 pb-1 text-xs font-medium text-muted-foreground">
 							Platform Admin
 						</div>
 						<a
 							href="/tenants"
 							onclick={() => (mobileNavOpen = false)}
-							class="group flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-[13px] font-medium transition-all duration-150 {$page.url.pathname.startsWith('/tenants')
+							class="flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-[13px] font-medium transition-colors {$page.url.pathname.startsWith('/tenants')
 								? 'bg-card text-foreground shadow-xs border border-border/80'
 								: 'text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-foreground border border-transparent'}"
 						>
-							<span class="size-6 rounded-lg bg-fuchsia-500/12 flex items-center justify-center shrink-0 transition-transform duration-150 group-hover:scale-105">
-								<Building2 class="size-3.5 text-fuchsia-600 dark:text-fuchsia-400" />
-							</span>
+							<Building2 class="size-4 shrink-0 {$page.url.pathname.startsWith('/tenants') ? 'text-foreground' : 'text-muted-foreground'}" />
 							<span class="truncate">SaaS Client Tenants</span>
 						</a>
 						<a
 							href="/knowledge"
 							onclick={() => (mobileNavOpen = false)}
-							class="group flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-[13px] font-medium transition-all duration-150 {$page.url.pathname.startsWith('/knowledge')
+							class="flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-[13px] font-medium transition-colors {$page.url.pathname.startsWith('/knowledge')
 								? 'bg-card text-foreground shadow-xs border border-border/80'
 								: 'text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-foreground border border-transparent'}"
 						>
-							<span class="size-6 rounded-lg bg-violet-500/12 flex items-center justify-center shrink-0 transition-transform duration-150 group-hover:scale-105">
-								<BookOpen class="size-3.5 text-violet-600 dark:text-violet-400" />
-							</span>
+							<BookOpen class="size-4 shrink-0 {$page.url.pathname.startsWith('/knowledge') ? 'text-foreground' : 'text-muted-foreground'}" />
 							<span class="truncate">Knowledge &amp; FAQs</span>
 						</a>
 					</div>
@@ -201,18 +176,14 @@
 				>
 					<span class="inline-flex items-center gap-2">
 						{#if theme.isDark}
-							<span class="size-5 rounded-md bg-amber-500/15 flex items-center justify-center">
-								<Sun class="size-3.5 text-amber-500" />
-							</span>
+							<Sun class="size-4 shrink-0" />
 							<span>Light Mode</span>
 						{:else}
-							<span class="size-5 rounded-md bg-indigo-500/12 flex items-center justify-center">
-								<Moon class="size-3.5 text-indigo-600 dark:text-indigo-400" />
-							</span>
+							<Moon class="size-4 shrink-0" />
 							<span>Dark Mode</span>
 						{/if}
 					</span>
-					<span class="text-[10px] px-1.5 py-0.5 rounded-md bg-secondary text-secondary-foreground">
+					<span class="text-xs text-muted-foreground">
 						{theme.isDark ? 'Dark' : 'Light'}
 					</span>
 				</button>
@@ -251,14 +222,16 @@
 			<!-- Sticky Frosted Top Header -->
 			<header class="sticky top-0 z-30 h-14 border-b border-border bg-background/80 backdrop-blur-md px-4 md:px-8 flex items-center justify-between gap-4">
 				<div class="flex items-center gap-3 min-w-0">
-					<button
+					<Button
 						type="button"
+						variant="ghost"
+						size="icon-sm"
 						onclick={() => (mobileNavOpen = true)}
-						class="p-2 -ml-2 rounded-xl text-muted-foreground hover:bg-accent hover:text-foreground md:hidden"
+						class="-ml-2 text-muted-foreground hover:bg-accent hover:text-foreground md:hidden"
 						aria-label="Open menu"
 					>
 						<Menu class="size-4" />
-					</button>
+					</Button>
 					<div class="flex items-center gap-2 text-xs text-muted-foreground truncate">
 						<span class="hidden sm:inline font-medium text-muted-foreground">{$currentUser.tenantName}</span>
 						<span class="hidden sm:inline text-border">/</span>
@@ -267,15 +240,43 @@
 				</div>
 
 				<div class="flex items-center gap-2.5">
-					<a
-						href="/account"
-						class="hidden sm:inline-flex items-center gap-2 rounded-full border border-border bg-card py-1 pl-1 pr-3 text-xs font-medium text-foreground hover:bg-accent transition-colors shadow-xs"
-						title="Account Settings"
-					>
-						<CartoonAvatar id={avatarStore.selected} class="size-6 ring-1 ring-border/60" />
-						<span class="size-1.5 rounded-full bg-emerald"></span>
-						<span>{$currentUser.role}</span>
-					</a>
+					<DropdownMenu.Root>
+						<DropdownMenu.Trigger
+							class="hidden sm:inline-flex items-center gap-2 rounded-full border border-border bg-card py-1 pl-1 pr-2.5 text-xs font-medium text-foreground hover:bg-accent transition-colors shadow-xs cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30"
+							aria-label="Account menu"
+						>
+							<CartoonAvatar id={avatarStore.selected} class="size-6 ring-1 ring-border/60" />
+							<span>{$currentUser.role}</span>
+							<ChevronDown class="size-3 text-muted-foreground" />
+						</DropdownMenu.Trigger>
+						<DropdownMenu.Content align="end" class="w-56">
+							<DropdownMenu.Label class="font-normal">
+								<div class="flex flex-col space-y-0.5">
+									<span class="text-xs font-semibold text-foreground truncate">{$currentUser.fullName}</span>
+									<span class="text-[11px] text-muted-foreground truncate">{$currentUser.email}</span>
+								</div>
+							</DropdownMenu.Label>
+							<DropdownMenu.Separator />
+							<DropdownMenu.Item onSelect={() => goto('/account')}>
+								<Settings class="size-3.5 text-muted-foreground" />
+								<span>Account Settings</span>
+							</DropdownMenu.Item>
+							<DropdownMenu.Item onSelect={() => theme.toggle()}>
+								{#if theme.isDark}
+									<Sun class="size-3.5 text-amber-500" />
+									<span>Switch to Light Mode</span>
+								{:else}
+									<Moon class="size-3.5 text-indigo-500" />
+									<span>Switch to Dark Mode</span>
+								{/if}
+							</DropdownMenu.Item>
+							<DropdownMenu.Separator />
+							<DropdownMenu.Item variant="destructive" onSelect={logout}>
+								<LogOut class="size-3.5" />
+								<span>Sign Out</span>
+							</DropdownMenu.Item>
+						</DropdownMenu.Content>
+					</DropdownMenu.Root>
 				</div>
 			</header>
 

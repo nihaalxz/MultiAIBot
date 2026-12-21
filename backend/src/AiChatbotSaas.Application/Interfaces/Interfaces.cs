@@ -102,3 +102,31 @@ public interface IWidgetChatService
         WidgetChatRequest request,
         CancellationToken ct = default);
 }
+
+public sealed record InboundChannelJob(
+    Guid? TargetConnectionId,
+    Domain.Enums.ConversationChannel Channel,
+    string ExternalAccountId,
+    string SenderId,
+    string? SenderName,
+    string MessageId,
+    string Text);
+
+public interface IChannelInboundQueue
+{
+    ValueTask EnqueueAsync(InboundChannelJob job, CancellationToken ct = default);
+    IAsyncEnumerable<InboundChannelJob> DequeueAllAsync(CancellationToken ct);
+}
+
+public interface IMetaChannelSender
+{
+    Task<(bool Success, string? Error)> SendTextAsync(
+        ChannelConnection connection,
+        string recipientId,
+        string text,
+        CancellationToken ct = default);
+
+    Task<ChannelTestResultDto> VerifyConnectionAsync(
+        ChannelConnection connection,
+        CancellationToken ct = default);
+}

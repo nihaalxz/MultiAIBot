@@ -120,7 +120,7 @@ public sealed class BotsController : ControllerBase
         bot.FallbackMessage = req.FallbackMessage.Trim();
         bot.SystemPersona = req.SystemPersona.Trim();
         bot.PrimaryColor = string.IsNullOrWhiteSpace(req.PrimaryColor) ? "#2563eb" : req.PrimaryColor.Trim();
-        bot.WidgetPosition = req.WidgetPosition is "bottom-left" or "top-right" or "top-left" or "middle-right" or "middle-left"
+        bot.WidgetPosition = req.WidgetPosition is "bottom-left" or "top-right" or "top-left" or "middle-right" or "middle-left" or "custom"
             ? req.WidgetPosition
             : "bottom-right";
         var logoTrimmed = string.IsNullOrWhiteSpace(req.LogoUrl) ? null : req.LogoUrl.Trim();

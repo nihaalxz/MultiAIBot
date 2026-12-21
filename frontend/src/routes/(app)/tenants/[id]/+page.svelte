@@ -8,6 +8,7 @@
 		EMBEDDING_PRESETS,
 		resolveCloudPresetBaseUrl
 	} from '$lib/ai-models';
+	import { Alert, AlertDescription } from '$lib/components/ui/alert';
 	import { Badge } from '$lib/components/ui/badge';
 	import { Button } from '$lib/components/ui/button';
 	import {
@@ -17,12 +18,14 @@
 		CardHeader,
 		CardTitle
 	} from '$lib/components/ui/card';
+	import { Checkbox } from '$lib/components/ui/checkbox';
 	import { Input } from '$lib/components/ui/input';
 	import { Label } from '$lib/components/ui/label';
 	import { Progress } from '$lib/components/ui/progress';
 	import { Select } from '$lib/components/ui/select';
 	import { Separator } from '$lib/components/ui/separator';
 	import { Skeleton } from '$lib/components/ui/skeleton';
+	import { Slider } from '$lib/components/ui/slider';
 	import { Switch } from '$lib/components/ui/switch';
 	import {
 		Table,
@@ -358,28 +361,28 @@
 		{#if detail}
 			<div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 rounded-2xl border border-border bg-card p-5 apple-shadow">
 				<div class="flex items-center gap-3.5 min-w-0">
-					<div class="size-12 rounded-2xl bg-fuchsia-500/12 text-fuchsia-600 dark:text-fuchsia-400 flex items-center justify-center shrink-0">
-						<Building2 class="size-5.5" />
+					<div class="size-11 rounded-xl bg-muted text-foreground flex items-center justify-center shrink-0">
+						<Building2 class="size-5" />
 					</div>
 					<div class="min-w-0 space-y-1">
 						<div class="flex flex-wrap items-center gap-2">
 							<h1 class="text-xl font-semibold tracking-tight text-foreground truncate">
 								{detail.name}
 							</h1>
-							<Badge variant="outline" class="text-[11px]">{detail.planTier}</Badge>
-							<Badge variant={detail.isActive ? 'success' : 'destructive'} class="text-[11px]">
+							<Badge variant="outline">{detail.planTier}</Badge>
+							<Badge variant={detail.isActive ? 'success' : 'destructive'}>
 								{detail.isActive ? 'Active' : 'Suspended'}
 							</Badge>
 						</div>
 						<div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-							<span class="font-mono">{detail.slug}</span>
+							<span>{detail.slug}</span>
 							<span>&bull;</span>
 							<span>Created {new Date(detail.createdAtUtc).toLocaleDateString()}</span>
 							<span>&bull;</span>
 							<button
 								type="button"
 								onclick={() => copyText('tid', detail!.id)}
-								class="inline-flex items-center gap-1 font-mono text-[11px] hover:text-foreground cursor-pointer"
+								class="inline-flex items-center gap-1 font-mono text-xs hover:text-foreground cursor-pointer"
 								title="Copy Tenant ID"
 							>
 								<span>ID: {detail.id.slice(0, 8)}...</span>
@@ -395,11 +398,11 @@
 
 				<div class="flex flex-wrap items-center gap-2 shrink-0">
 					<Button href="/bots?tenantId={detail.id}" variant="outline" size="sm" class="h-9 text-xs">
-						<Bot class="size-3.5 text-emerald" />
+						<Bot class="size-3.5 text-muted-foreground" />
 						<span>Bots &amp; Widget Design</span>
 					</Button>
 					<Button href="/knowledge?tenantId={detail.id}" variant="outline" size="sm" class="h-9 text-xs">
-						<BookOpen class="size-3.5 text-violet-600 dark:text-violet-400" />
+						<BookOpen class="size-3.5 text-muted-foreground" />
 						<span>Knowledge &amp; FAQs</span>
 					</Button>
 					<Button
@@ -441,9 +444,7 @@
 				<CardContent class="pt-5 space-y-2.5">
 					<div class="flex items-center justify-between text-xs text-muted-foreground font-medium">
 						<span>Monthly Messages</span>
-						<span class="size-7 rounded-lg bg-brand/10 text-brand flex items-center justify-center">
-							<MessageSquare class="size-3.5" />
-						</span>
+						<MessageSquare class="size-4 text-muted-foreground" />
 					</div>
 					<div class="flex items-baseline gap-1.5">
 						<span class="text-2xl font-semibold tabular-nums text-foreground">
@@ -454,7 +455,7 @@
 						</span>
 					</div>
 					<Progress value={detail.messagesThisMonth} max={detail.monthlyMessageQuota} indicatorClass="bg-brand" />
-					<div class="text-[11px] text-muted-foreground tabular-nums">{quotaPct}% monthly quota used</div>
+					<div class="text-xs text-muted-foreground tabular-nums">{quotaPct}% monthly quota used</div>
 				</CardContent>
 			</Card>
 
@@ -462,9 +463,7 @@
 				<CardContent class="pt-5 space-y-2.5">
 					<div class="flex items-center justify-between text-xs text-muted-foreground font-medium">
 						<span>Chatbots</span>
-						<span class="size-7 rounded-lg bg-emerald-500/12 text-emerald flex items-center justify-center">
-							<Bot class="size-3.5" />
-						</span>
+						<Bot class="size-4 text-muted-foreground" />
 					</div>
 					<div class="text-2xl font-semibold tabular-nums text-foreground">
 						{detail.bots.length} <span class="text-xs font-normal text-muted-foreground">/ {detail.maxBots} max</span>
@@ -479,9 +478,7 @@
 				<CardContent class="pt-5 space-y-2.5">
 					<div class="flex items-center justify-between text-xs text-muted-foreground font-medium">
 						<span>Knowledge Base</span>
-						<span class="size-7 rounded-lg bg-violet-500/12 text-violet-600 dark:text-violet-400 flex items-center justify-center">
-							<Database class="size-3.5" />
-						</span>
+						<Database class="size-4 text-muted-foreground" />
 					</div>
 					<div class="text-2xl font-semibold tabular-nums text-foreground">
 						{detail.totalKnowledgeSources} <span class="text-xs font-normal text-muted-foreground">/ {detail.maxKnowledgeSources} max</span>
@@ -496,9 +493,7 @@
 				<CardContent class="pt-5 space-y-2.5">
 					<div class="flex items-center justify-between text-xs text-muted-foreground font-medium">
 						<span>Conversations &amp; Leads</span>
-						<span class="size-7 rounded-lg bg-amber-500/12 text-amber-600 dark:text-amber-400 flex items-center justify-center">
-							<Users class="size-3.5" />
-						</span>
+						<Users class="size-4 text-muted-foreground" />
 					</div>
 					<div class="text-2xl font-semibold tabular-nums text-foreground">
 						{detail.totalConversations.toLocaleString()}
@@ -514,15 +509,15 @@
 		<Tabs bind:value={activeTab} class="gap-5">
 			<TabsList class="grid w-full sm:w-auto sm:inline-grid grid-cols-3 h-auto p-1 gap-1">
 				<TabsTrigger value="account" class="py-2 px-4 gap-2 text-xs">
-					<Building2 class="size-3.5 text-fuchsia-600 dark:text-fuchsia-400" />
+					<Building2 class="size-3.5" />
 					<span>Account &amp; Quotas</span>
 				</TabsTrigger>
 				<TabsTrigger value="ai" class="py-2 px-4 gap-2 text-xs">
-					<Cpu class="size-3.5 text-indigo-600 dark:text-indigo-400" />
+					<Cpu class="size-3.5" />
 					<span>AI &amp; Capabilities</span>
 				</TabsTrigger>
 				<TabsTrigger value="bots" class="py-2 px-4 gap-2 text-xs">
-					<Bot class="size-3.5 text-emerald" />
+					<Bot class="size-3.5" />
 					<span>Bots ({detail.bots.length})</span>
 				</TabsTrigger>
 			</TabsList>
@@ -538,18 +533,14 @@
 						<CardContent class="pt-5">
 							<form onsubmit={saveAccount} class="space-y-4">
 								{#if accountMsg}
-									<div
-										class="flex items-center gap-2 rounded-xl border px-3.5 py-2.5 text-xs font-medium {accountErr
-											? 'border-rose-500/25 bg-rose-500/10 text-rose-700 dark:text-rose-400'
-											: 'border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'}"
-									>
+									<Alert variant={accountErr ? 'destructive' : 'success'}>
 										{#if accountErr}
-											<AlertCircle class="size-4 shrink-0" />
+											<AlertCircle />
 										{:else}
-											<CheckCircle2 class="size-4 shrink-0" />
+											<CheckCircle2 />
 										{/if}
-										<span>{accountMsg}</span>
-									</div>
+										<AlertDescription>{accountMsg}</AlertDescription>
+									</Alert>
 								{/if}
 
 								<div class="flex flex-col gap-1.5">
@@ -565,7 +556,7 @@
 												<button
 													type="button"
 													onclick={() => applyPlanPreset(tier as 'Starter' | 'Growth' | 'Enterprise')}
-													class="px-2 py-0.5 rounded-md text-[10px] font-medium border transition-colors cursor-pointer {editPlan === tier
+													class="px-2 py-0.5 rounded-md text-[11px] font-medium border transition-colors cursor-pointer {editPlan === tier
 														? 'border-brand bg-brand/10 text-brand'
 														: 'border-border bg-muted/40 text-muted-foreground hover:text-foreground'}"
 												>
@@ -574,25 +565,29 @@
 											{/each}
 										</div>
 									</div>
-									<Select id="td-plan" bind:value={editPlan}>
-										<option value="Starter">Starter</option>
-										<option value="Growth">Growth</option>
-										<option value="Enterprise">Enterprise</option>
-									</Select>
+									<Select
+										id="td-plan"
+										bind:value={editPlan}
+										options={[
+											{ value: 'Starter', label: 'Starter' },
+											{ value: 'Growth', label: 'Growth' },
+											{ value: 'Enterprise', label: 'Enterprise' }
+										]}
+									/>
 								</div>
 
 								<div class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-start">
 									<div class="flex flex-col gap-1.5">
 										<Label for="td-quota">Msg Quota / mo</Label>
-										<Input id="td-quota" type="number" min={100} bind:value={editQuota} class="font-mono text-xs" />
+										<Input id="td-quota" type="number" min={100} bind:value={editQuota} class="text-xs tabular-nums" />
 									</div>
 									<div class="flex flex-col gap-1.5">
 										<Label for="td-bots">Max Bots</Label>
-										<Input id="td-bots" type="number" min={1} bind:value={editMaxBots} class="font-mono text-xs" />
+										<Input id="td-bots" type="number" min={1} bind:value={editMaxBots} class="text-xs tabular-nums" />
 									</div>
 									<div class="flex flex-col gap-1.5">
 										<Label for="td-sources">Max Sources</Label>
-										<Input id="td-sources" type="number" min={5} bind:value={editMaxSources} class="font-mono text-xs" />
+										<Input id="td-sources" type="number" min={5} bind:value={editMaxSources} class="text-xs tabular-nums" />
 									</div>
 								</div>
 
@@ -644,14 +639,14 @@
 											<button
 												type="button"
 												onclick={() => copyText(`email_${u.id}`, u.email)}
-												class="inline-flex items-center gap-1 text-[11px] text-muted-foreground hover:text-brand cursor-pointer"
+												class="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-brand cursor-pointer"
 												title="Copy email"
 											>
 												<span>{u.email}</span>
 												{#if copiedField === `email_${u.id}`}
 													<Check class="size-3 text-emerald" />
 												{:else}
-													<Copy class="size-3 opacity-60" />
+													<Copy class="size-3" />
 												{/if}
 											</button>
 										</TableCell>
@@ -685,9 +680,7 @@
 				{#if !aiForm}
 					<Card>
 						<CardContent class="py-12 text-center space-y-3">
-							<div class="size-10 mx-auto rounded-2xl bg-indigo-500/12 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
-								<Bot class="size-5" />
-							</div>
+							<Bot class="size-8 mx-auto text-muted-foreground" />
 							<div class="text-sm font-semibold text-foreground">No chatbots in this workspace yet</div>
 							<p class="text-xs text-muted-foreground">Create a chatbot first to assign AI models and credentials.</p>
 							<Button href="/bots?tenantId={detail.id}" size="sm">Open Bots &amp; Sandbox</Button>
@@ -701,18 +694,14 @@
 								<div class="w-full sm:w-72">
 									<Select
 										value={selectedBotId}
-										onchange={(e) => {
-											const id = (e.currentTarget as HTMLSelectElement).value;
+										options={detail.bots.map((b) => ({ value: b.id, label: `${b.name} (${b.companyName})` }))}
+										onValueChange={(id) => {
 											const found = detail!.bots.find((b) => b.id === id);
 											if (found) selectBot(found);
 											aiMsg = '';
 										}}
 										aria-label="Select bot to configure"
-									>
-										{#each detail.bots as b}
-											<option value={b.id}>{b.name} ({b.companyName})</option>
-										{/each}
-									</Select>
+									/>
 								</div>
 
 								<button
@@ -743,18 +732,14 @@
 					</Card>
 
 					{#if aiMsg}
-						<div
-							class="flex items-center gap-2 rounded-xl border px-4 py-3 text-xs font-medium {aiErr
-								? 'border-rose-500/25 bg-rose-500/10 text-rose-700 dark:text-rose-400'
-								: 'border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'}"
-						>
+						<Alert variant={aiErr ? 'destructive' : 'success'}>
 							{#if aiErr}
-								<AlertCircle class="size-4 shrink-0" />
+								<AlertCircle />
 							{:else}
-								<CheckCircle2 class="size-4 shrink-0" />
+								<CheckCircle2 />
 							{/if}
-							<span>{aiMsg}</span>
-						</div>
+							<AlertDescription>{aiMsg}</AlertDescription>
+						</Alert>
 					{/if}
 
 					<form onsubmit={saveAi} class="space-y-5">
@@ -763,9 +748,7 @@
 							<Card class="lg:col-span-7">
 								<CardHeader class="border-b border-border/60 pb-4">
 									<div class="flex items-center gap-2.5">
-										<div class="size-8 rounded-xl bg-indigo-500/12 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
-											<KeyRound class="size-4" />
-										</div>
+										<KeyRound class="size-4 text-muted-foreground shrink-0" />
 										<div>
 											<CardTitle>AI Provider &amp; API Credentials</CardTitle>
 											<CardDescription>Route requests to local Ollama or hosted Gemini / OpenAI / Groq.</CardDescription>
@@ -802,9 +785,12 @@
 										<Select
 											id="dai-model"
 											value={selectedAiDropdown}
-											onchange={(e) => {
+											options={[
+												...aiModelOptions,
+												{ value: '__custom__', label: 'Custom model...' }
+											]}
+											onValueChange={(val) => {
 												if (!aiForm) return;
-												const val = (e.currentTarget as HTMLSelectElement).value;
 												if (val === '__custom__') {
 													customModel = true;
 												} else {
@@ -823,12 +809,7 @@
 													}
 												}
 											}}
-										>
-											{#each aiModelOptions as opt}
-												<option value={opt.value}>{opt.label}</option>
-											{/each}
-											<option value="__custom__">Custom model...</option>
-										</Select>
+										/>
 									</div>
 
 									{#if selectedAiDropdown === '__custom__'}
@@ -878,10 +859,12 @@
 										<div class="flex items-center justify-between gap-2">
 											<Label for="dai-key">Provider API Key</Label>
 											{#if aiForm.hasProviderApiKey}
-												<label class="inline-flex items-center gap-1.5 text-[11px] leading-none text-muted-foreground cursor-pointer">
-													<input type="checkbox" bind:checked={clearApiKey} />
-													<span>Clear existing key</span>
-												</label>
+												<div class="inline-flex items-center gap-1.5">
+													<Checkbox id="dai-clear-key" bind:checked={clearApiKey} />
+													<Label for="dai-clear-key" class="text-[11px] font-normal text-muted-foreground cursor-pointer">
+														Clear existing key
+													</Label>
+												</div>
 											{/if}
 										</div>
 										<div class="relative flex items-center">
@@ -895,10 +878,12 @@
 													: 'Paste Provider API Key'}
 												class="pr-10 font-mono text-xs"
 											/>
-											<button
+											<Button
 												type="button"
+												variant="ghost"
+												size="icon-sm"
 												onclick={() => (showApiKey = !showApiKey)}
-												class="absolute right-2.5 text-muted-foreground hover:text-foreground cursor-pointer"
+												class="absolute right-1 text-muted-foreground hover:text-foreground"
 												aria-label={showApiKey ? 'Hide API key' : 'Show API key'}
 											>
 												{#if showApiKey}
@@ -906,7 +891,7 @@
 												{:else}
 													<Eye class="size-4" />
 												{/if}
-											</button>
+											</Button>
 										</div>
 										{#if aiForm.hasProviderApiKey}
 											{#if clearApiKey}
@@ -929,9 +914,7 @@
 								<Card>
 									<CardHeader class="border-b border-border/60 pb-4">
 										<div class="flex items-center gap-2.5">
-											<div class="size-8 rounded-xl bg-sky-500/12 text-sky-600 dark:text-sky-400 flex items-center justify-center shrink-0">
-												<SlidersHorizontal class="size-4" />
-											</div>
+											<SlidersHorizontal class="size-4 text-muted-foreground shrink-0" />
 											<div>
 												<CardTitle>RAG &amp; Generation Tuning</CardTitle>
 												<CardDescription>Context length, retrieval count, and creativity.</CardDescription>
@@ -941,14 +924,13 @@
 									<CardContent class="pt-5 space-y-4">
 										<div class="flex flex-col gap-1.5">
 											<Label for="dai-embed">Embedding Model</Label>
-											<Select id="dai-embed" bind:value={aiForm.embeddingModelName}>
-												{#each EMBEDDING_PRESETS as emb}
-													<option value={emb.value}>{emb.label}</option>
-												{/each}
-												{#if !EMBEDDING_PRESETS.some((e) => e.value === aiForm!.embeddingModelName)}
-													<option value={aiForm.embeddingModelName}>{aiForm.embeddingModelName}</option>
-												{/if}
-											</Select>
+											<Select
+												id="dai-embed"
+												bind:value={aiForm.embeddingModelName}
+												options={EMBEDDING_PRESETS.some((e) => e.value === aiForm!.embeddingModelName)
+													? [...EMBEDDING_PRESETS]
+													: [...EMBEDDING_PRESETS, { value: aiForm.embeddingModelName, label: aiForm.embeddingModelName }]}
+											/>
 										</div>
 
 										<div class="grid grid-cols-2 gap-3 items-start">
@@ -957,36 +939,36 @@
 												<Select
 													id="dai-ctx"
 													value={String(aiForm.contextWindowTokens)}
-													onchange={(e) => {
-														if (aiForm) aiForm.contextWindowTokens = Number((e.currentTarget as HTMLSelectElement).value);
+													options={[
+														{ value: '2048', label: '2048 (Light)' },
+														{ value: '4096', label: '4096 (Balanced)' },
+														{ value: '8192', label: '8192 (Large)' }
+													]}
+													onValueChange={(val) => {
+														if (aiForm) aiForm.contextWindowTokens = Number(val);
 													}}
-												>
-													<option value="2048">2048 (Light)</option>
-													<option value="4096">4096 (Balanced)</option>
-													<option value="8192">8192 (Large)</option>
-												</Select>
+												/>
 											</div>
 											<div class="flex flex-col gap-1.5">
 												<Label for="dai-chunks">Max Chunks (1–10)</Label>
-												<Input id="dai-chunks" type="number" min={1} max={10} bind:value={aiForm.maxRetrievedChunks} class="font-mono text-xs" />
+												<Input id="dai-chunks" type="number" min={1} max={10} bind:value={aiForm.maxRetrievedChunks} class="text-xs tabular-nums" />
 											</div>
 										</div>
 
 										<div class="flex flex-col gap-1.5">
 											<div class="flex items-center justify-between text-xs">
 												<Label for="dai-temp">Temperature</Label>
-												<span class="font-mono text-muted-foreground tabular-nums">
+												<span class="text-muted-foreground tabular-nums">
 													{Number(aiForm.temperature).toFixed(1)} ({aiForm.temperature <= 0.3 ? 'Factual' : aiForm.temperature <= 0.6 ? 'Balanced' : 'Creative'})
 												</span>
 											</div>
-											<input
+											<Slider
 												id="dai-temp"
-												type="range"
-												step="0.1"
+												step={0.1}
 												min={0}
 												max={1}
 												bind:value={aiForm.temperature}
-												class="h-8 w-full accent-brand cursor-pointer"
+												aria-label="Temperature"
 											/>
 										</div>
 									</CardContent>
@@ -995,9 +977,7 @@
 								<Card>
 									<CardHeader class="border-b border-border/60 pb-4">
 										<div class="flex items-center gap-2.5">
-											<div class="size-8 rounded-xl bg-emerald-500/12 text-emerald flex items-center justify-center shrink-0">
-												<Sparkles class="size-4" />
-											</div>
+											<Bot class="size-4 text-muted-foreground shrink-0" />
 											<div>
 												<CardTitle>Bot Capabilities</CardTitle>
 												<CardDescription>Caching, lead capture, and RTL formatting.</CardDescription>
@@ -1068,9 +1048,7 @@
 				{#if detail.bots.length === 0}
 					<Card>
 						<CardContent class="py-12 text-center space-y-3">
-							<div class="size-10 mx-auto rounded-2xl bg-emerald-500/12 text-emerald flex items-center justify-center">
-								<Bot class="size-5" />
-							</div>
+							<Bot class="size-8 mx-auto text-muted-foreground" />
 							<div class="text-sm font-semibold text-foreground">No chatbots created yet</div>
 							<p class="text-xs text-muted-foreground">Create a bot for {detail.name} from Bots &amp; Live Sandbox.</p>
 							<Button href="/bots?tenantId={detail.id}" size="sm">Create Bot</Button>
@@ -1102,15 +1080,15 @@
 								<CardContent class="space-y-3 pt-0">
 									<div class="grid grid-cols-2 gap-2 text-xs">
 										<div class="rounded-xl bg-muted/40 border border-border/60 p-2.5">
-											<div class="text-[10px] text-muted-foreground uppercase tracking-wider">Model</div>
+											<div class="text-xs text-muted-foreground">Model</div>
 											<div class="font-mono font-medium text-foreground truncate mt-0.5">{b.chatModelName}</div>
 										</div>
 										<div class="rounded-xl bg-muted/40 border border-border/60 p-2.5">
-											<div class="text-[10px] text-muted-foreground uppercase tracking-wider">Widget Key</div>
+											<div class="text-xs text-muted-foreground">Widget Key</div>
 											<button
 												type="button"
 												onclick={() => copyText(`bkey_${b.id}`, b.publicWidgetKey)}
-												class="inline-flex items-center gap-1 font-mono text-[11px] text-foreground hover:text-brand truncate max-w-full mt-0.5 cursor-pointer"
+												class="inline-flex items-center gap-1 font-mono text-xs text-foreground hover:text-brand truncate max-w-full mt-0.5 cursor-pointer"
 											>
 												<span class="truncate">{b.publicWidgetKey}</span>
 												{#if copiedField === `bkey_${b.id}`}
@@ -1122,7 +1100,7 @@
 										</div>
 									</div>
 
-									<div class="flex items-center gap-1.5 text-[11px] text-muted-foreground truncate">
+									<div class="flex items-center gap-1.5 text-xs text-muted-foreground truncate">
 										<Globe class="size-3.5 shrink-0" />
 										<span class="truncate font-mono">{b.allowedOrigins || 'localhost'}</span>
 									</div>
@@ -1138,15 +1116,15 @@
 												activeTab = 'ai';
 											}}
 										>
-											<Cpu class="size-3.5 text-indigo-600 dark:text-indigo-400" />
+											<Cpu class="size-3.5 text-muted-foreground" />
 											<span>Configure AI</span>
 										</Button>
 										<Button href="/bots?tenantId={detail.id}" variant="outline" size="sm" class="h-8 text-xs">
-											<Bot class="size-3.5 text-emerald" />
+											<Bot class="size-3.5 text-muted-foreground" />
 											<span>Widget &amp; Sandbox</span>
 										</Button>
 										<Button href="/knowledge?tenantId={detail.id}" variant="ghost" size="sm" class="h-8 text-xs">
-											<BookOpen class="size-3.5 text-violet-600 dark:text-violet-400" />
+											<BookOpen class="size-3.5 text-muted-foreground" />
 											<span>Knowledge</span>
 										</Button>
 									</div>
